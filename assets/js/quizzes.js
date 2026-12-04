@@ -12,6 +12,7 @@ import {
   initIcons,
   setActiveNav,
   quizStatusLabel,
+  computeQuizStatus,
   showToast
 } from './utils.js';
 import { resolveSolutionUrl, decodeDataSolution } from './solution-helpers.js';
@@ -24,32 +25,7 @@ function getStartDate(quiz) {
 }
 
 function getQuizStatus(quiz) {
-  const startValue = getStartDate(quiz);
-  const savedStatus = ['upcoming', 'open', 'closed'].includes(quiz.status) ? quiz.status : null;
-  if (!startValue && !quiz.end_at) return savedStatus || 'upcoming';
-  const now = Date.now();
-  if (startValue) {
-    const start = new Date(startValue).getTime();
-    if (!Number.isNaN(start) && now < start) return 'upcoming';
-  }
-  const explicitEnd = quiz.end_at ? new Date(quiz.end_at).getTime() : NaN;
-  if (!Number.isNaN(explicitEnd) && now > explicitEnd) return 'closed';
-  if (startValue && quiz.duration_minutes && !quiz.end_at) {
-    const start = new Date(startValue).getTime();
-    if (!Number.isNaN(start)) {
-      const end = start + Number(quiz.duration_minutes) * 60 * 1000;
-      if (now > end) return 'closed';
-    }
-  }
-  if (startValue) {
-    const start = new Date(startValue).getTime();
-    if (!Number.isNaN(start) && now >= start) {
-      if (!quiz.end_at && !quiz.duration_minutes) return savedStatus === 'open' ? 'open' : 'closed';
-      return 'open';
-    }
-  }
-  if (quiz.end_at && now <= explicitEnd) return 'open';
-  return savedStatus === 'open' ? 'open' : 'closed';
+  return computeQuizStatus(quiz);
 }
 
 function getQuizDateText(value) {
