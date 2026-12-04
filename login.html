@@ -39,28 +39,13 @@
           <div id="login-error" class="auth-error" role="alert" aria-live="assertive"></div>
           <button type="submit" class="btn btn-primary btn-block auth-submit"><span>تسجيل الدخول</span></button>
         </form>
-        <p class="auth-lookup-toggle">ماعندكش الكود؟ <a href="#" id="forgot-code-link">هل نسيت الكود الجامعي</a></p>
-        <div id="forgot-panel" class="auth-forgot" hidden>
-          <p class="auth-forgot-title">اكتب اسمك هيظهرلك كودك على طول</p>
-          <div class="auth-lookup-row">
-            <input type="text" id="lookup-name" class="form-input auth-input" placeholder="اكتب اسمك كما هو مسجل" autocomplete="off" />
-            <button type="button" id="lookup-btn" class="btn btn-secondary">بحث</button>
-          </div>
-          <div id="lookup-results" class="auth-lookup-results" aria-live="polite"></div>
-        </div>
-        <p class="auth-note">المطور: Mahmoud Reda</p>
+        <p class="auth-footnote">مش عندك كود؟ اطلبه من إدارة المنصة.</p>
       </section>
-      <aside class="auth-aside" aria-label="مميزات منصة COMANDO">
-        <div class="auth-aside-content">
-          <h2>يوم دراسي، أبسط وأوضح.</h2>
-          <p>تابع موادك ومواعيدك وإعلاناتك بمجرد كتابة كودك الجامعي.</p>
-        </div>
-      </aside>
     </main>
   </div>
   <script type="module">
-    import { initLoginPage } from './assets/js/auth.js';
-    import { isSupabaseConfigured, getConfigError } from './assets/js/supabase.js';
+    import { initLoginPage } from '/assets/js/auth.js';
+    import { isSupabaseConfigured, getConfigError } from '/assets/js/supabase.js';
     const banner = document.getElementById('config-banner');
     if (!isSupabaseConfigured()) {
       banner.textContent = getConfigError() || 'الإعدادات ناقصة — راجع متغيرات البيئة.';
