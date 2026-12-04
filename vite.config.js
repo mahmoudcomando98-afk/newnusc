@@ -32,12 +32,14 @@ const SITE_URL = (
   process.env.SITE_URL ||
   (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : '') ||
   (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : '') ||
-  ''
+  'https://comando-files.vercel.app'
 ).replace(/\/+$/, '');
 
 const OG_DEFAULT_TITLE = 'COMANDO — منصة COMANDO التعليمية';
 const OG_DEFAULT_DESC = 'ملفات المواد، مواعيد الكويزات، والإعلانات في مكان واحد.';
 const OG_IMAGE = '/nusc.png.jpeg';
+
+const OG_IMAGE_URL = `${SITE_URL}${OG_IMAGE}`;
 
 function pagePathFromFilename(filename) {
   if (!filename) return '/';
@@ -48,11 +50,14 @@ function pagePathFromFilename(filename) {
 }
 
 function buildOgBlock(siteUrl, pagePath) {
-  const image = `${siteUrl || ''}${OG_IMAGE}`;
+  const image = `${siteUrl || SITE_URL}${OG_IMAGE}`;
+  const url = `${siteUrl || SITE_URL}${pagePath || '/'}`;
   return [
     `<meta property="og:title" content="${OG_DEFAULT_TITLE}" />`,
     `<meta property="og:description" content="${OG_DEFAULT_DESC}" />`,
+    `<meta property="og:url" content="${url}" />`,
     `<meta property="og:image" content="${image}" />`,
+    `<meta property="og:image:type" content="image/jpeg" />`,
     `<meta property="og:type" content="website" />`,
     `<meta property="og:site_name" content="COMANDO" />`,
     `<meta name="twitter:card" content="summary_large_image" />`,
@@ -62,17 +67,54 @@ function buildOgBlock(siteUrl, pagePath) {
   ].join('\n    ');
 }
 
+/* نفرض الرابط المطلق على أي og:image/twitter:image موجود حتى لو كانت الصفحة
+   عندها og:title — ده اللي بيخلي صورة المنصة تظهر في معاينة واتساب. */
+function setMetaContent(html, names, value) {
+  const escaped = names.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+  const re = new RegExp(
+    `(<meta\\b[^>]*\\b(?:property|name)\\s*=\\s*["'](?:${escaped})["'][^>]*\\bcontent\\s*=\\s*["'])[^"']*(["'])`,
+    'gi'
+  );
+  return html.replace(re, (_match, before, after) => before + value + after);
+}
+
 function injectOgPlugin() {
   return {
     name: 'inject-og',
     transformIndexHtml(html, ctx) {
-      if (html.includes('og:title')) return html;
+      let out = html;
       const path = pagePathFromFilename(ctx?.filename || ctx?.path || '');
-      const block = buildOgBlock(SITE_URL, path);
-      if (html.includes('</head>')) {
-        return html.replace('</head>', `    ${block}\n  </head>`);
+
+      if (!out.includes('og:title')) {
+        const block = buildOgBlock(SITE_URL, path);
+        if (out.includes('</head>')) {
+          return out.replace('</head>', `    ${block}\n  </head>`);
+        }
+        return out;
       }
-      return html;
+
+      /* صفحة عندها OG بالفعل — نصلّح الصورة بس ونكمّل النواقص من غير لمس العنوان */
+      out = setMetaContent(out, ['og:image', 'twitter:image'], OG_IMAGE_URL);
+      const extras = [];
+      if (!/property=["']og:url["']/i.test(out)) {
+        extras.push(`<meta property="og:url" content="${SITE_URL}${path || '/'}" />`);
+      }
+      if (!/property=["']og:type["']/i.test(out)) {
+        extras.push('<meta property="og:type" content="website" />');
+      }
+      if (!/property=["']og:site_name["']/i.test(out)) {
+        extras.push('<meta property="og:site_name" content="COMANDO" />');
+      }
+      if (!/name=["']twitter:card["']/i.test(out)) {
+        extras.push('<meta name="twitter:card" content="summary_large_image" />');
+      }
+      if (!/name=["']twitter:image["']/i.test(out)) {
+        extras.push(`<meta name="twitter:image" content="${OG_IMAGE_URL}" />`);
+      }
+      if (extras.length && out.includes('</head>')) {
+        out = out.replace('</head>', `    ${extras.join('\n    ')}\n  </head>`);
+      }
+      return out;
     }
   };
 }
