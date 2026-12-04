@@ -5,23 +5,43 @@ import { getSignedMaterialUrl } from './signed-url-cache.js';
 import { downloadFileComplete } from './download-file.js';
 import { remindIfAlreadyDownloaded } from './download-guard.js';
 
-export async function downloadMaterialFile(id, path, button) {
-  if (!path) {
+/**
+ * يدعم استدعاءين:
+ * downloadMaterialFile(id, path, button)
+ * downloadMaterialFile({ id, path, button })
+ */
+export async function downloadMaterialFile(idOrOpts, path, button) {
+  let id = idOrOpts;
+  let filePath = path;
+  let btn = button;
+  if (idOrOpts && typeof idOrOpts === 'object' && !Array.isArray(idOrOpts)) {
+    id = idOrOpts.id;
+    filePath = idOrOpts.path;
+    btn = idOrOpts.button;
+  }
+
+  if (!filePath) {
     showToast('مسار الملف غير متوفر.', 'error');
     return;
   }
   try {
-    await remindIfAlreadyDownloaded(id);
-    const url = await getSignedMaterialUrl(path, 900);
+    if (id) {
+      try {
+        await remindIfAlreadyDownloaded(id);
+      } catch {
+        /* ignore reminder errors */
+      }
+    }
+    const url = await getSignedMaterialUrl(filePath, 900);
     try {
-      await supabase.rpc('increment_download_count', { p_material_id: id });
+      if (id) await supabase.rpc('increment_download_count', { p_material_id: id });
     } catch (countError) {
       console.warn('Could not count file download:', countError);
     }
     const nameGuess =
-      (button?.dataset?.name || path.split('/').pop() || 'file').split('?')[0];
-    const fileSize = Number(button?.dataset?.size) || 0;
-    await downloadFileComplete({ url, filename: nameGuess, button, fileSize });
+      (btn?.dataset?.name || String(filePath).split('/').pop() || 'file').split('?')[0];
+    const fileSize = Number(btn?.dataset?.size) || 0;
+    await downloadFileComplete({ url, filename: nameGuess, button: btn, fileSize });
     showToast('تم تنزيل الملف.', 'success');
   } catch (error) {
     console.error(error);
