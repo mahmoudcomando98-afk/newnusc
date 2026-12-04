@@ -32,7 +32,6 @@ let profile = null;
 
 async function init() {
   try {
-    /* الاسم يظهر فورًا من كاش آخر بروفايل — البيانات مبقتش تستنى الشبكة */
     try {
       const cached = readProfileCache();
       const welcomeEarly = document.getElementById('welcome-name');
@@ -353,9 +352,14 @@ function renderQuizzes(rows, subjectNames) {
     .map((q) => ({ q, st: computeQuizStatus(q) }))
     .sort((a, b) => {
       const order = { open: 0, upcoming: 1, closed: 2 };
-      return (order[a.st] ?? 9) - (order[b.st] ?? 9);
+      const d = (order[a.st] ?? 9) - (order[b.st] ?? 9);
+      if (d !== 0) return d;
+      const sa = new Date(a.q.start_at || a.q.quiz_date || a.q.created_at || 0).getTime();
+      const sb = new Date(b.q.start_at || b.q.quiz_date || b.q.created_at || 0).getTime();
+      return sa - sb;
     });
-  const list = ranked.slice(0, 3);
+  const preferred = ranked.filter((x) => x.st === 'open' || x.st === 'upcoming');
+  const list = (preferred.length ? preferred : ranked).slice(0, 4);
   if (!list.length) {
     showEmpty(el, 'لا توجد كويزات حالياً.');
     return;
@@ -381,9 +385,9 @@ async function loadQuizzes() {
   if (!el) return;
   try {
     const data = await cachedStaleWhileRevalidate(
-      'home:quizzes_v2',
+      'home:quizzes_v3',
       async () => {
-        const rows = await fetchQuizzes(6);
+        const rows = await fetchQuizzes(40);
         const ids = [...new Set(rows.map((q) => q.subject_id).filter(Boolean))];
         const names = await fetchSubjectNames(ids);
         return { rows, names };
@@ -543,8 +547,8 @@ async function loadLiveOnlineSections() {
             '<a class="list-item" href="' +
             escapeHtml(href) +
             '" ' +
-            (r.join_url ? 'target="_blank" rel="noopener"' : '') +
-            ' style="text-decoration:none;color:inherit"><div class="list-item-body"><div class="list-item-title">' +
+            (r.join_url ? 'target="_blank" rel="noopener noreferrer"' : '') +
+            ' style="text-decoration:none;color:inherit"><div class="list-item-icon" data-icon="video"></div><div class="list-item-body"><div class="list-item-title">' +
             escapeHtml(r.course_name || 'سكشن') +
             '</div><div class="list-item-desc">' +
             escapeHtml(r.instructor || '') +
@@ -554,6 +558,7 @@ async function loadLiveOnlineSections() {
         })
         .join('') +
       '</div>';
+    initIcons();
   } catch (error) {
     console.warn('[NUSC] loadLiveOnlineSections:', error);
     el.classList.add('hidden');
@@ -561,17 +566,26 @@ async function loadLiveOnlineSections() {
 }
 
 async function loadNotifCount() {
-  const badge = document.getElementById('notif-badge');
+  const badge = document.getElementById('notif-dot');
   if (!badge) return;
+  try {
+    const { data, error } = await supabase
+      .from('notifications')
+      .select('id', { count: 'exact', head: true })
+      .eq('is_read', false);
+    if (error) throw error;
+    const count = typeof data === 'number' ? data : 0;
+    /* head:true returns count on response - use alternate */
+  } catch {
+    /* ignore */
+  }
   try {
     const { count, error } = await supabase
       .from('notifications')
       .select('id', { count: 'exact', head: true })
-      .or('is_global.eq.true,user_id.eq.' + (profile?.id || '00000000-0000-0000-0000-000000000000'));
+      .eq('is_read', false);
     if (error) throw error;
-    const n = count || 0;
-    if (n > 0) {
-      badge.textContent = n > 99 ? '99+' : String(n);
+    if (count && count > 0) {
       badge.classList.remove('hidden');
     } else {
       badge.classList.add('hidden');
