@@ -1,4 +1,3 @@
-
 /**
  * Shared utilities
  */
@@ -44,10 +43,10 @@ export function timeAgo(dateStr) {
 export function escapeHtml(str) {
   if (str == null) return '';
   return String(str)
-    .replace(/&/g, '&')
-    .replace(/</g, '<')
-    .replace(/>/g, '>')
-    .replace(/"/g, '"')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
 }
 
@@ -168,21 +167,62 @@ export function quizStatusLabel(status) {
 
 export function computeQuizStatus(q) {
   if (!q) return 'closed';
-  const startValue = q.start_at || q.quiz_date || null;
   const saved = ['upcoming', 'open', 'closed'].includes(q.status) ? q.status : null;
-  if (!startValue) return saved || 'closed';
-  const start = new Date(startValue).getTime();
-  if (Number.isNaN(start)) return saved || 'closed';
+  const startRaw = q.start_at || q.quiz_date || null;
   const now = Date.now();
-  if (now < start) return 'upcoming';
+
+  function parseStart(value) {
+    if (!value) return NaN;
+    const s = String(value).trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+      const [y, m, d] = s.split('-').map(Number);
+      return new Date(y, m - 1, d, 0, 0, 0, 0).getTime();
+    }
+    return new Date(s).getTime();
+  }
+  function parseEndOfDay(value) {
+    if (!value) return NaN;
+    const s = String(value).trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+      const [y, m, d] = s.split('-').map(Number);
+      return new Date(y, m - 1, d, 23, 59, 59, 999).getTime();
+    }
+    return NaN;
+  }
+
+  if (!startRaw && !q.end_at) {
+    return saved || 'upcoming';
+  }
+
+  const start = parseStart(startRaw);
+  if (!Number.isNaN(start) && now < start) return 'upcoming';
+
   const explicitEnd = q.end_at ? new Date(q.end_at).getTime() : NaN;
-  if (!Number.isNaN(explicitEnd)) return now <= explicitEnd ? 'open' : 'closed';
-  if (q.duration_minutes) {
+  if (!Number.isNaN(explicitEnd)) {
+    if (!Number.isNaN(start) && now < start) return 'upcoming';
+    return now <= explicitEnd ? 'open' : 'closed';
+  }
+
+  if (q.duration_minutes && !Number.isNaN(start)) {
     const end = start + Number(q.duration_minutes) * 60 * 1000;
+    if (now < start) return 'upcoming';
     return now <= end ? 'open' : 'closed';
   }
-  // مفيش وقت نهاية — إلا لما يكون الأدمن عامل الحالة "open" صراحة، بنعتبرها انتهت
-  return saved === 'open' ? 'open' : 'closed';
+
+  const eod = parseEndOfDay(q.quiz_date || (String(startRaw || '').match(/^\d{4}-\d{2}-\d{2}/) || [])[0]);
+  if (!Number.isNaN(eod) && !Number.isNaN(start)) {
+    if (now < start) return 'upcoming';
+    if (now <= eod) return saved === 'closed' ? 'closed' : 'open';
+    return 'closed';
+  }
+
+  if (!Number.isNaN(start) && now >= start) {
+    if (saved === 'open' || saved === 'upcoming') return 'open';
+    if (saved === 'closed') return 'closed';
+    return 'open';
+  }
+
+  return saved || 'upcoming';
 }
 
 export function createCountdown(targetDate, el) {
@@ -280,7 +320,7 @@ const ICONS = {
   x: `<svg ${SVG_ATTR}><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`,
   link: `<svg ${SVG_ATTR}><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>`,
   clock: `<svg ${SVG_ATTR}><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`,
-  'users': `<svg ${SVG_ATTR}><circle cx="9" cy="8" r="3.1"/><path d="M3.6 19.2c0-3.2 2.4-5.2 5.4-5.2s5.4 2 5.4 5.2"/><circle cx="16.6" cy="9.2" r="2.6"/><path d="M14.8 14.3c3 .4 5.5 2.5 5.5 5"/></svg>`,
+  users: `<svg ${SVG_ATTR}><circle cx="9" cy="8" r="3.1"/><path d="M3.6 19.2c0-3.2 2.4-5.2 5.4-5.2s5.4 2 5.4 5.2"/><circle cx="16.6" cy="9.2" r="2.6"/><path d="M14.8 14.3c3 .4 5.5 2.5 5.5 5"/></svg>`,
   'wifi-off': `<svg ${SVG_ATTR}><line x1="2" y1="2" x2="22" y2="22"/><path d="M8.5 16.5a5 5 0 0 1 7 0"/><path d="M2 8.82a15 15 0 0 1 4.17-2.65"/><path d="M10.66 5c4.01-.36 8.14.9 11.34 3.82"/><path d="M16.85 11.25a8 8 0 0 1 2.22 1.68"/><path d="M5 13a10 10 0 0 1 5.24-2.85"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>`
 };
 
