@@ -108,22 +108,26 @@ export async function fetchMaterials(limit = 40) {
   return rows.filter(isVisibleRow);
 }
 
-export async function fetchQuizzes(limit = 30) {
+export async function fetchQuizzes(limit = 40) {
+  /* نجيب عدد أكبر ونرتّب بالأحدث، لأن الترتيب بـ start_at تصاعدي
+     كان بيملأ الحد بالكويزات القديمة المنتهية ويخفي القادمة. */
+  const cols =
+    'id, title, subject_id, status, start_at, end_at, quiz_date, duration_minutes, is_published, is_active, created_at';
+  let rows = [];
   try {
-    const rows = await selectSafe(
-      'quizzes',
-      'id, title, subject_id, status, start_at, end_at, is_published, is_active, created_at',
-      { order: 'start_at', ascending: true, limit }
-    );
-    return rows.filter(isVisibleRow);
+    rows = await selectSafe('quizzes', cols, {
+      order: 'created_at',
+      ascending: false,
+      limit: Math.max(limit, 40)
+    });
   } catch {
-    const rows = await selectSafe(
+    rows = await selectSafe(
       'quizzes',
       'id, title, subject_id, status, start_at, end_at, is_published, is_active, created_at',
-      { order: 'created_at', ascending: false, limit }
+      { order: 'created_at', ascending: false, limit: Math.max(limit, 40) }
     );
-    return rows.filter(isVisibleRow);
   }
+  return (rows || []).filter(isVisibleRow);
 }
 
 export async function fetchLectureFeed(limit = 20) {
@@ -173,40 +177,19 @@ export async function fetchLectureFeed(limit = 20) {
 }
 
 export async function fetchSubjectNames(ids) {
-  if (!ids?.length) return {};
+  if (!ids || !ids.length) return {};
+  const unique = [...new Set(ids.filter(Boolean))];
+  if (!unique.length) return {};
   try {
     const { data, error } = await withTimeout(
-      supabase.from('subjects').select('id, name').in('id', ids),
+      supabase.from('subjects').select('id, name').in('id', unique),
       QUERY_MS,
       'subject-names'
     );
     if (error) throw error;
     return Object.fromEntries((data || []).map((s) => [s.id, s.name]));
-  } catch {
+  } catch (err) {
+    console.warn('[data-api] fetchSubjectNames:', err?.message || err);
     return {};
-  }
-}
-
-export async function fetchScheduleRows(limit = 100) {
-  const cols =
-    'id, day_of_week, start_time, end_time, course_name, subject_name, instructor, location, room, is_published, is_active';
-  try {
-    const rows = await selectSafe('schedules', cols, {
-      order: 'day_of_week',
-      ascending: true,
-      limit
-    });
-    return rows.filter(isVisibleRow);
-  } catch {
-    try {
-      const rows = await selectSafe('schedule', cols, {
-        order: 'day_of_week',
-        ascending: true,
-        limit
-      });
-      return rows.filter(isVisibleRow);
-    } catch (e) {
-      throw e;
-    }
   }
 }
