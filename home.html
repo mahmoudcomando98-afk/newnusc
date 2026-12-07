@@ -41,6 +41,24 @@
   <link rel="stylesheet" href="/assets/css/features-polish.css?v=1" />
   <link rel="stylesheet" href="/assets/css/offline-wa.css?v=2" />
   <link rel="stylesheet" href="/assets/css/install-prompt.css?v=3" />
+  <style>
+    .platform-update-panel { margin: 0 0 14px; }
+    .platform-update-toolbar { display: flex; justify-content: flex-start; }
+    .platform-update-result { margin-top: 10px; }
+    .platform-update-result.hidden { display: none; }
+    .platform-update-card {
+      border: 1px solid var(--border, #ebe6e1);
+      background: #fff;
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .platform-update-card strong { display: block; margin-bottom: 4px; }
+    .platform-update-card p { margin: 0 0 8px; }
+    .platform-update-list { margin: 0 0 10px; padding-inline-start: 18px; font-size: 0.9rem; color: #5c564f; }
+    .platform-update-card.is-ok { border-color: #cfe8d4; background: #f6fbf7; }
+    .platform-update-card.is-new { border-color: #f0d2b0; background: #fffaf3; }
+    .platform-update-card.is-err { border-color: #e8d0d0; background: #fdf7f7; }
+  </style>
 </head>
 <body class="home-page">
   <div class="offline-banner hidden" id="offline-banner" role="status">لا يوجد اتصال بالإنترنت</div>
@@ -100,6 +118,12 @@
   </header>
   <main class="page">
     <div class="container page-content">
+      <section class="platform-update-panel" id="platform-update-panel" aria-label="تحديثات المنصة">
+        <div class="platform-update-toolbar">
+          <button type="button" class="btn btn-sm btn-secondary" id="check-platform-update-btn">البحث عن تحديثات</button>
+        </div>
+        <div id="platform-update-result" class="platform-update-result hidden" aria-live="polite"></div>
+      </section>
       <section class="home-hero">
         <div class="home-hero-content">
           <p class="home-kicker">منصة COMANDO التعليمية</p>
@@ -179,6 +203,7 @@
   </nav>
   <script type="module" src="/assets/js/native-app.js?v=2"></script>
   <script type="module" src="/assets/js/app-update.js?v=1"></script>
+  <script type="module" src="/assets/js/platform-update-ui.js?v=1"></script>
   <script type="module" src="/assets/js/home.js?v=cancel-1"></script>
   <script type="module">
     import { onConnectivityChange } from '/assets/js/utils.js?v=fast-3';
