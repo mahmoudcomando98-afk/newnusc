@@ -105,7 +105,7 @@
         </a>
         <a href="/admin/ai.html" class="card" style="text-decoration:none;color:inherit">
           <h3 class="card-title">مساعد الطلاب</h3>
-          <p class="text-sm text-muted">تعليم البوت + تغذية المعرفة</p>
+          <p class="text-sm text-muted">إعداد البوت + تغذية المعرفة</p>
         </a>
         <a href="/admin/codes.html" class="card" style="text-decoration:none;color:inherit">
           <h3 class="card-title">كودات الطلاب</h3>
@@ -115,6 +115,16 @@
           <h3 class="card-title">الأسئلة الشائعة</h3>
           <p class="text-sm text-muted">إدارة الأسئلة</p>
         </a>
+        <div class="card" id="publish-update-card" style="grid-column: 1 / -1;">
+          <h3 class="card-title">رفع تحديث المنصة</h3>
+          <p class="text-sm text-muted mb-2">بعد ما تنشر تعديلات جديدة (من Vercel أو أي تغيير في المنصة)، اضغط «نشر التحديث» عشان زر البحث عند الطلاب يكتشف إن فيه نسخة جديدة.</p>
+          <label class="form-label" for="publish-update-message">وصف التحديث (اختياري)</label>
+          <input type="text" id="publish-update-message" class="form-input" placeholder="مثال: تحسين الصفحة الرئيسية" maxlength="280" style="margin-bottom:10px" />
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+            <button type="button" class="btn btn-primary" id="publish-update-btn">نشر التحديث</button>
+            <span class="text-sm text-muted" id="publish-update-status" role="status" aria-live="polite"></span>
+          </div>
+        </div>
         <a href="/admin/settings.html" class="card" style="text-decoration:none;color:inherit">
           <h3 class="card-title">الإعدادات</h3>
           <p class="text-sm text-muted">اسم المنصة والصيانة</p>
@@ -128,6 +138,7 @@
     import { protectAdminPage } from '../assets/js/auth.js';
     import { showError, showToast, initIcons } from '../assets/js/utils.js';
     import { loadAdminStats } from '../assets/js/admin-stats.js';
+    import { publishPlatformRelease, fetchPlatformRelease } from '../assets/js/platform-version.js';
 
     async function init() {
       const ok = await protectAdminPage();
@@ -156,7 +167,6 @@
       await loadAdminStats('extra-stats');
     }
 
-    /* مفاتيح إرسال الإشعارات من لوحة الأدمن — تقرأ/تحفظ في platform_settings */
     const WA_KEY = 'whatsapp_notifications_enabled';
     const PHONE_KEY = 'phone_notifications_enabled';
 
@@ -235,6 +245,34 @@
       readFailText: 'تعذرت قراءة حالة إشعارات الهاتف.',
     });
 
+    async function refreshPublishStatus() {
+      const status = document.getElementById('publish-update-status');
+      if (!status) return;
+      try {
+        const rel = await fetchPlatformRelease();
+        if (rel.version > 0) status.textContent = 'الإصدار الحالي: ' + rel.version;
+      } catch {}
+    }
+
+    document.getElementById('publish-update-btn')?.addEventListener('click', async () => {
+      const btn = document.getElementById('publish-update-btn');
+      const input = document.getElementById('publish-update-message');
+      const status = document.getElementById('publish-update-status');
+      if (btn) btn.disabled = true;
+      try {
+        const next = await publishPlatformRelease({ message: input?.value || '' });
+        if (input) input.value = '';
+        if (status) status.textContent = 'تم النشر — الإصدار ' + next.version;
+        showToast('تم نشر التحديث. الطلاب يقدروا يدوروا عليه من الرئيسية.', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('تعذر نشر التحديث. راجع الاتصال أو صلاحيات platform_settings.', 'error');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    });
+
+    refreshPublishStatus();
     init();
   </script>
 </body>
