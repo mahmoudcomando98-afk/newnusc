@@ -6,6 +6,22 @@
   <title>الملف الشخصي | COMANDO</title>
   <link rel="stylesheet" href="/assets/css/main.css?v=comando-2" />
   <link rel="stylesheet" href="/assets/css/neutral-theme.css?v=comando-2" />
+  <style>
+    .platform-update-result.hidden { display: none; }
+    .platform-update-card {
+      border: 1px solid var(--border, #ebe6e1);
+      background: #fff;
+      border-radius: 12px;
+      padding: 12px 14px;
+      text-align: right;
+    }
+    .platform-update-card strong { display: block; margin-bottom: 4px; }
+    .platform-update-card p { margin: 0 0 8px; }
+    .platform-update-list { margin: 0 0 10px; padding-inline-start: 18px; font-size: 0.9rem; color: #5c564f; }
+    .platform-update-card.is-ok { border-color: #cfe8d4; background: #f6fbf7; }
+    .platform-update-card.is-new { border-color: #f0d2b0; background: #fffaf3; }
+    .platform-update-card.is-err { border-color: #e8d0d0; background: #fdf7f7; }
+  </style>
 </head>
 <body>
   <header class="app-header">
@@ -50,6 +66,10 @@
           <div class="list-item-icon" data-icon="bell"></div>
           <div class="list-item-body"><div class="list-item-title">الإشعارات</div></div>
         </a>
+        <div class="platform-update-block" style="padding:10px 0 4px;border-top:1px solid var(--border,#ebe6e1);margin-top:4px">
+          <button type="button" class="btn btn-sm btn-secondary btn-block" id="check-platform-update-btn">التأكد من وجود تحديثات جديدة</button>
+          <div id="platform-update-result" class="platform-update-result hidden" aria-live="polite" style="margin-top:10px"></div>
+        </div>
         <div id="admin-link" class="hidden">
           <a href="/admin/index.html" class="list-item" style="text-decoration:none;color:inherit;padding:8px 0">
             <div class="list-item-icon" data-icon="settings"></div>
@@ -75,6 +95,7 @@
     <a href="/schedule.html"><span data-icon="calendar"></span>الجدول</a>
     <a href="/profile.html" class="active"><span data-icon="user"></span>حسابي</a>
   </nav>
+  <script type="module" src="/assets/js/platform-update-ui.js?v=2"></script>
   <script type="module" src="/assets/js/profile.js?v=no-wa-1"></script>
 </body>
 </html>
