@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#faf9f7" />
+  <title>الترم الثاني | COMANDO</title>
+  <link rel="stylesheet" href="/assets/css/main.css?v=comando-2" />
+  <link rel="stylesheet" href="/assets/css/neutral-theme.css?v=comando-2" />
+  <style>
+    .coming-soon {
+      max-width: 420px;
+      margin: 48px auto;
+      text-align: center;
+      padding: 28px 20px;
+    }
+    .coming-soon-badge {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: #fff4e8;
+      color: #9a5b1a;
+      border: 1px solid #f0d2b0;
+      margin-bottom: 14px;
+    }
+    .coming-soon h1 {
+      font-size: 1.35rem;
+      margin: 0 0 10px;
+      color: var(--text, #2c2825);
+    }
+    .coming-soon p {
+      margin: 0 0 20px;
+      color: var(--text-muted, #6b6560);
+      line-height: 1.6;
+      font-size: 0.95rem;
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="container">
+      <a href="/home.html" class="logo">
+        <span class="logo-icon">C</span>
+        <span class="logo-word">COMANDO</span>
+      </a>
+      <div class="header-actions">
+        <a href="/home.html" class="header-btn" title="الرئيسية" aria-label="الرئيسية">
+          <span data-icon="home"></span>
+        </a>
+      </div>
+    </div>
+  </header>
+  <main class="page">
+    <div class="container page-content">
+      <div class="card coming-soon">
+        <span class="coming-soon-badge">قريبًا</span>
+        <h1>الترم الثاني</h1>
+        <p>الصفحة تحت الإنشاء دلوقتي. لما المحتوى يبقى جاهز هتلاقيه هنا تلقائي.</p>
+        <a href="/home.html" class="btn btn-primary">الرجوع للرئيسية</a>
+      </div>
+    </div>
+  </main>
+  <nav class="bottom-nav">
+    <a href="/home.html" data-nav="home" class="active"><span data-icon="home"></span>الرئيسية</a>
+    <a href="/subjects.html" data-nav="subjects"><span data-icon="book"></span>المواد</a>
+    <a href="/quizzes.html" data-nav="quizzes"><span data-icon="clipboard"></span>الكويزات</a>
+    <a href="/schedule.html" data-nav="schedule"><span data-icon="calendar"></span>الجدول</a>
+    <a href="/profile.html" data-nav="profile"><span data-icon="user"></span>حسابي</a>
+  </nav>
+  <script type="module">
+    import { protectPage } from '/assets/js/auth.js';
+    import { initIcons } from '/assets/js/utils.js';
+    import { getFeatureFlag, FEATURE_TERM2 } from '/assets/js/feature-flags.js';
+    (async () => {
+      try {
+        const ok = await protectPage();
+        if (!ok) return;
+        const flag = await getFeatureFlag(FEATURE_TERM2);
+        if (!flag.enabled) {
+          location.replace('/home.html');
+          return;
+        }
+      } catch {
+        /* leave page visible if settings fail */
+      }
+      initIcons?.(document);
+    })();
+  </script>
+</body>
+</html>
