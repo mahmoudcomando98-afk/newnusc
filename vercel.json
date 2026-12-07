@@ -26,7 +26,8 @@
     { "source": "/file-view", "destination": "/file-view.html" },
     { "source": "/devtools-blocked", "destination": "/devtools-blocked.html" },
     { "source": "/chrome-required", "destination": "/chrome-required.html" },
-    { "source": "/admin/hackers", "destination": "/admin/hackers.html" }
+    { "source": "/admin/hackers", "destination": "/admin/hackers.html" },
+    { "source": "/term2", "destination": "/term2.html" }
   ],
   "headers": [
     {
