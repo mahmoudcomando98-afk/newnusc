@@ -12,7 +12,8 @@ import {
 } from './utils.js';
 
 function getErrorMessage(error, fallback = 'حدث خطأ، حاول مرة أخرى') {
-  const message = String(error?.message || error || '').toLowerCase();
+  const raw = String(error?.message || error || '');
+  const message = raw.toLowerCase();
   if (
     error?.status === 429 ||
     message.includes('rate') ||
@@ -20,16 +21,41 @@ function getErrorMessage(error, fallback = 'حدث خطأ، حاول مرة أخ
   ) {
     return 'محاولات كتير. استنى شوية وحاول تاني.';
   }
+  if (
+    message.includes('invalid') ||
+    message.includes('not found') ||
+    message.includes('wrong code') ||
+    message.includes('غير صحيح') ||
+    message.includes('مش موجود')
+  ) {
+    if (/[\u0600-\u06FF]/.test(raw) && raw.length < 160) return raw;
+    return 'الكود غير صحيح. تأكد من الكود وحاول مرة أخرى.';
+  }
   if (message.includes('non-2xx') || message.includes('edge function')) {
-    return 'الخدمة مش متاحة دلوقتي. تأكد من نشر دالة code-login على Supabase.';
+    return 'الخدمة مش متاحة دلوقتي. حاول بعد شوية.';
   }
   if (message.includes('failed to send') || message.includes('functions')) {
-    return 'الخدمة مش متاحة دلوقتي. تأكد من نشر دالة code-login على Supabase.';
+    return 'الخدمة مش متاحة دلوقتي. حاول بعد شوية.';
   }
   if (message.includes('network') || message.includes('fetch')) {
     return 'مفيش اتصال مستقر. تأكد من النت وحاول تاني.';
   }
-  return error?.message || fallback;
+  if (message.includes('is not a function')) {
+    return 'حصل خطأ تقني في صفحة الدخول. حدّث الصفحة وحاول تاني.';
+  }
+  return raw || fallback;
+}
+
+function isInvalidCodeMessage(msg) {
+  const m = String(msg || '').toLowerCase();
+  return (
+    m.includes('غير صحيح') ||
+    m.includes('invalid') ||
+    m.includes('not found') ||
+    m.includes('wrong') ||
+    m.includes('غلط') ||
+    m.includes('مش موجود')
+  );
 }
 
 function resolveNextPath() {
@@ -84,7 +110,11 @@ export async function loginWithCode(code) {
   });
   if (error) {
     let detail;
-    try { detail = await error.context?.json?.(); } catch { /* غير JSON أو غير متاح */ }
+    try {
+      if (error.context && typeof error.context.json === 'function') {
+        detail = await error.context.json();
+      }
+    } catch { /* غير JSON أو غير متاح */ }
     if (detail?.error) {
       reportPlatformIssue({ type: 'login_failed', title: 'فشل تسجيل الدخول', details: detail.error, pagePath: '/login.html' });
       throw new Error(detail.error);
@@ -120,7 +150,11 @@ export async function lookupStudentCode(query) {
   });
   if (error) {
     let detail;
-    try { detail = await error.context?.json?.(); } catch { /* غير JSON */ }
+    try {
+      if (error.context && typeof error.context.json === 'function') {
+        detail = await error.context.json();
+      }
+    } catch { /* غير JSON */ }
     if (detail?.error) throw new Error(detail.error);
     throw new Error(getErrorMessage(error, 'تعذر البحث الآن. حاول مرة أخرى.'));
   }
@@ -146,10 +180,7 @@ export async function protectPage({ adminOnly = false } = {}) {
   }
   if (!session) {
     try {
-      const next = (window.location.pathname || '') + (window.location.search || '');
-      if (next && next.startsWith('/') && !next.startsWith('//') && !/login\.html/i.test(next)) {
-        sessionStorage.setItem('nusc_next', next);
-      }
+      sessionStorage.setItem('nusc_next', window.location.pathname + window.location.search);
     } catch {
       /* ignore */
     }
@@ -157,68 +188,22 @@ export async function protectPage({ adminOnly = false } = {}) {
     return null;
   }
   const profile = await getProfile(session.user.id);
-
-  if (profile && (profile.is_active === false || profile.is_banned === true) && !adminOnly) {
-    const path = (window.location.pathname || '').toLowerCase();
-    if (!path.endsWith('/banned.html')) {
-      window.location.replace('/banned.html');
-    }
+  if (profile?.is_active === false || profile?.is_banned === true) {
+    window.location.replace('/banned.html');
     return null;
   }
-
   if (adminOnly) {
-    const isAuthorizedAdmin = !!profile && profile.role === 'admin' && profile.is_active === true;
-    if (!isAuthorizedAdmin) {
-      window.location.replace(session?.user ? '/home.html' : '/login.html');
+    const role = String(profile?.role || '').toLowerCase();
+    if (!['admin', 'super_admin', 'moderator'].includes(role)) {
+      window.location.replace('/home.html');
       return null;
     }
-    document.documentElement.classList.remove('admin-auth-pending');
   }
-  try {
-    const uid = session.user?.id || profile?.id;
-    if (uid && !adminOnly) {
-      import('./push.js')
-        .then((m) => m.initPushNotifications(uid))
-        .catch(() => {});
-    }
-  } catch {
-    /* ignore */
-  }
-  return { session, user: session.user, profile };
+  return { session, profile, user: session.user };
 }
 
 export async function protectAdminPage() {
-  return await protectPage({ adminOnly: true });
-}
-
-function renderLookupResults(container, results, onPick) {
-  if (!results.length) {
-    container.innerHTML = '<p class="auth-lookup-empty">مفيش نتائج مطابقة. حاول تكتب الاسم بطريقة تانية.</p>';
-    return;
-  }
-  container.innerHTML = '';
-  for (const item of results) {
-    const row = document.createElement('button');
-    row.type = 'button';
-    row.className = 'auth-lookup-item';
-    row.innerHTML =
-      '<span class="auth-lookup-name">' +
-      escapeHtmlSafe(item.name || item.full_name || 'طالب') +
-      '</span>' +
-      '<span class="auth-lookup-code" dir="ltr">' +
-      escapeHtmlSafe(item.code) +
-      '</span>';
-    row.addEventListener('click', () => onPick(item));
-    container.appendChild(row);
-  }
-}
-
-function escapeHtmlSafe(value) {
-  return String(value || '')
-    .replace(/&/g, '&')
-    .replace(/</g, '<')
-    .replace(/>/g, '>')
-    .replace(/"/g, '"');
+  return protectPage({ adminOnly: true });
 }
 
 export function initLoginPage() {
@@ -227,23 +212,70 @@ export function initLoginPage() {
   const codeInput = document.getElementById('student-code');
   const errorBox = document.getElementById('login-error');
   const submitBtn = form.querySelector('[type="submit"]');
+  const requestBtn = document.getElementById('request-code-btn');
+  const requestPanel = document.getElementById('request-code-panel');
+  const closeRequestBtn = document.getElementById('close-request-panel');
+
+  function showRequestPanel(open) {
+    if (!requestPanel) return;
+    requestPanel.hidden = !open;
+    requestPanel.classList.toggle('show', !!open);
+    if (open) {
+      try { requestPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch {}
+    }
+  }
+
+  requestBtn?.addEventListener('click', (e) => {
+    e.preventDefault();
+    showRequestPanel(true);
+  });
+  closeRequestBtn?.addEventListener('click', (e) => {
+    e.preventDefault();
+    showRequestPanel(false);
+  });
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (errorBox) errorBox.textContent = '';
-    const rawCode = codeInput?.value || '';
-    const run = withLoading(submitBtn, async () => {
-      const data = await loginWithCode(rawCode);
-      const uid = data?.user?.id || data?.session?.user?.id;
-      if (uid && (await checkBannedAndGo(uid))) return;
-      window.location.replace(resolveNextPath());
-    });
+    if (errorBox) {
+      errorBox.textContent = '';
+      errorBox.innerHTML = '';
+      errorBox.classList.remove('auth-error-rich');
+    }
+    const rawCode = (codeInput?.value || '').trim();
+    if (!rawCode) {
+      if (errorBox) {
+        errorBox.classList.add('auth-error-rich');
+        errorBox.innerHTML = '<strong>اكتب الكود الجامعي.</strong>';
+      } else {
+        showToast('اكتب الكود الجامعي.', 'error');
+      }
+      codeInput?.focus();
+      return;
+    }
+
     try {
-      await run();
+      // withLoading نفسها async وبترجع النتيجة — مش بترجع دالة
+      await withLoading(submitBtn, async () => {
+        const data = await loginWithCode(rawCode);
+        const uid = data?.user?.id || data?.session?.user?.id;
+        if (uid && (await checkBannedAndGo(uid))) return;
+        window.location.replace(resolveNextPath());
+      });
     } catch (err) {
       const msg = err?.message || 'تعذر تسجيل الدخول.';
-      if (errorBox) errorBox.textContent = msg;
-      else showToast(msg, 'error');
+      if (errorBox) {
+        errorBox.classList.add('auth-error-rich');
+        if (isInvalidCodeMessage(msg)) {
+          errorBox.innerHTML = `
+            <strong>الكود غير صحيح</strong>
+            <span>تأكد من الكود وحاول مرة أخرى.</span>
+          `;
+        } else {
+          errorBox.innerHTML = `<strong>${String(msg).replace(/[<>&]/g, '')}</strong>`;
+        }
+      } else {
+        showToast(msg, 'error');
+      }
     }
   });
 }

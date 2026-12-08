@@ -3,30 +3,63 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#f6f6f4" />
-  <meta name="description" content="سجّل دخولك لمنصة COMANDO بالكود الجامعي — بدون بريد ولا كلمة مرور." />
-  <meta property="og:title" content="COMANDO — منصة COMANDO التعليمية" />
-  <meta property="og:description" content="ملفات المواد، مواعيد الكويزات، والإعلانات في مكان واحد." />
-  <meta property="og:url" content="https://comando-files.vercel.app/" />
-  <meta property="og:type" content="website" />
-  <meta property="og:site_name" content="COMANDO" />
-  <meta property="og:locale" content="ar_EG" />
-  <meta property="og:image" content="https://comando-files.vercel.app/nusc.png.jpeg" />
-  <meta property="og:image:secure_url" content="https://comando-files.vercel.app/nusc.png.jpeg" />
-  <meta property="og:image:type" content="image/jpeg" />
-  <meta property="og:image:width" content="581" />
-  <meta property="og:image:height" content="527" />
-  <meta property="og:image:alt" content="COMANDO — منصة COMANDO التعليمية" />
-  <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="COMANDO — منصة COMANDO التعليمية" />
-  <meta name="twitter:description" content="ملفات المواد، مواعيد الكويزات، والإعلانات في مكان واحد." />
-  <meta name="twitter:image" content="https://comando-files.vercel.app/nusc.png.jpeg" />
-  <link rel="image_src" href="https://comando-files.vercel.app/nusc.png.jpeg" />
-  <link rel="icon" href="/nusc.png.jpeg" type="image/jpeg" />
   <title>تسجيل الدخول | COMANDO</title>
-  <link rel="stylesheet" href="/assets/css/main.css?v=comando-1" />
-  <link rel="stylesheet" href="/assets/css/auth.css?v=comando-1" />
-  <link rel="stylesheet" href="/assets/css/neutral-theme.css?v=comando-1" />
+  <link rel="stylesheet" href="/assets/css/main.css?v=login-code-2" />
+  <link rel="stylesheet" href="/assets/css/auth.css?v=login-code-2" />
+  <link rel="stylesheet" href="/assets/css/neutral-theme.css?v=login-code-2" />
+  <style>
+    .auth-error-rich {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(180, 40, 40, 0.08);
+      border: 1px solid rgba(180, 40, 40, 0.2);
+      color: #8b1e1e;
+      font-size: 0.9rem;
+      line-height: 1.45;
+    }
+    .auth-error-rich strong { font-weight: 700; }
+    .auth-error-rich span { opacity: 0.95; }
+    .auth-help { margin-top: 14px; }
+    .auth-link-btn {
+      border: 0;
+      background: none;
+      color: var(--primary, #c45c26);
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: underline;
+      padding: 0 2px;
+    }
+    .request-code-panel {
+      margin-top: 12px;
+    }
+    .request-code-panel.show,
+    .request-code-panel:not([hidden]) {
+      display: block;
+    }
+    .request-code-card {
+      border: 1px solid var(--border, #e5e2dc);
+      border-radius: 12px;
+      background: var(--surface, #fff);
+      padding: 14px 14px 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,.04);
+    }
+    .request-code-card h3 {
+      margin: 0 0 10px;
+      font-size: 0.98rem;
+    }
+    .request-code-steps {
+      margin: 0 0 12px;
+      padding-right: 18px;
+      font-size: 0.88rem;
+      line-height: 1.55;
+      color: var(--text-muted, #666);
+    }
+    .request-code-steps li { margin-bottom: 6px; }
+  </style>
 </head>
 <body>
   <div class="auth-page">
@@ -50,7 +83,23 @@
           <div id="login-error" class="auth-error" role="alert" aria-live="assertive"></div>
           <button type="submit" class="btn btn-primary btn-block auth-submit"><span>تسجيل الدخول</span></button>
         </form>
-        <p class="auth-footnote">مش عندك كود؟ اطلبه من إدارة المنصة.</p>
+        <div id="login-help" class="auth-help">
+          <p class="auth-footnote">
+            مش عندك كود؟
+            <button type="button" class="auth-link-btn" id="request-code-btn">اطلبه من المنصة</button>
+          </p>
+          <div id="request-code-panel" class="request-code-panel" hidden>
+            <div class="request-code-card">
+              <h3>إزاي تجيب الكود الجامعي؟</h3>
+              <ol class="request-code-steps">
+                <li>ادخل على <strong>منصة ابن الهيثم</strong> وسجّل بحسابك.</li>
+                <li>خد <strong>الكود الجامعي</strong> من هناك وانسخه.</li>
+                <li>ارجع هنا والصقه في خانة <strong>الكود الجامعي</strong> فوق.</li>
+              </ol>
+              <button type="button" class="btn btn-sm btn-outline" id="close-request-panel">حسناً، تمام</button>
+            </div>
+          </div>
+        </div>
         <p class="auth-note">المطور: Mahmoud Reda</p>
       </section>
       <aside class="auth-aside" aria-label="مميزات منصة COMANDO">
