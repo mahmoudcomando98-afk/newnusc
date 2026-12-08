@@ -27,7 +27,7 @@ function shortFileType(raw) {
 
 async function init() {
   if (!subjectId) {
-    window.location.replace('/past-exams.html');
+    window.location.replace('/home.html');
     return;
   }
   const result = await protectPage();
@@ -47,13 +47,12 @@ async function load() {
       .maybeSingle();
     if (subErr) throw subErr;
     if (!subject || subject.is_published === false || subject.is_active === false) {
-      showError(header, 'المادة مش متاحة.');
-      list.innerHTML = '';
+      window.location.replace('/home.html');
       return;
     }
 
     const title = subject.name || 'مادة';
-    document.title = `امتحانات ${title} | NUSC`;
+    document.title = `امتحانات ${title} | COMANDO`;
     const pageTitle = document.getElementById('page-title');
     if (pageTitle) pageTitle.textContent = title;
     header.innerHTML = `
