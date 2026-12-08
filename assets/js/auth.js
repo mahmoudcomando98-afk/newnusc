@@ -125,14 +125,16 @@ export async function loginWithCode(code) {
   }
   if (data?.error) {
     reportPlatformIssue({ type: 'login_failed', title: 'فشل تسجيل الدخول', details: data.error, pagePath: '/login.html' });
-    const err = new Error(data.error);
-    throw err;
+    throw new Error(data.error);
   }
 
-  const token_hash = data?.token_hash;
-  const email = data?.email;
-  if (!token_hash || !email) {
-    throw new Error('رد غير مكتمل من خادم الدخول.');
+  const token_hash = data?.token_hash || data?.hashed_token || null;
+  const email = data?.email || null;
+  if (!token_hash) {
+    throw new Error('رد غير مكتمل من خادم الدخول. انشر دالة code-login المحدّثة على Supabase.');
+  }
+  if (!email) {
+    throw new Error('رد غير مكتمل من خادم الدخول. انشر دالة code-login المحدّثة على Supabase.');
   }
 
   const { data: verifyData, error: verifyError } = await supabase.auth.verifyOtp({
@@ -254,7 +256,6 @@ export function initLoginPage() {
     }
 
     try {
-      // withLoading نفسها async وبترجع النتيجة — مش بترجع دالة
       await withLoading(submitBtn, async () => {
         const data = await loginWithCode(rawCode);
         const uid = data?.user?.id || data?.session?.user?.id;
