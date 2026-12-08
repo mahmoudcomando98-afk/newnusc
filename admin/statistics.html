@@ -6,9 +6,8 @@
   <style>html.admin-auth-pending body{visibility:hidden!important}</style>
   <script>document.documentElement.classList.add('admin-auth-pending')</script>
   <title>الإحصائيات | لوحة الإدارة</title>
-  <link rel="stylesheet" href="/comando-cairo.css" />
-  <link rel="stylesheet" href="/assets/css/main.css?v=comando-cairo-2" />
-  <link rel="stylesheet" href="/assets/css/neutral-theme.css?v=comando-cairo-2" />
+  <link rel="stylesheet" href="/assets/css/main.css?v=comando-2" />
+  <link rel="stylesheet" href="/assets/css/neutral-theme.css?v=comando-2" />
 </head>
 <body>
   <header class="app-header">
@@ -24,7 +23,7 @@
   <main class="page" style="padding-bottom:32px">
     <div class="container page-content">
       <h1 class="mb-2" style="font-size:1.2rem">الإحصائيات</h1>
-      <p class="text-sm text-muted mb-3">ملخص الاستخدام والمشاكل اللي محتاجة مراجعة من الأدمن.</p>
+      <p class="text-sm text-muted mb-3">ملخص الاستخدام، آخر المسجّلين، والمشاكل اللي محتاجة مراجعة.</p>
 
       <div class="card-grid mb-3" id="summary-cards">
         <div class="card"><div class="skeleton skeleton-title"></div></div>
@@ -39,13 +38,13 @@
       </section>
 
       <section class="card mb-3">
-        <h2 class="card-title">المستخدمون</h2>
+        <h2 class="card-title">آخر المستخدمين اللي سجّلوا</h2>
         <div id="users-block" class="text-sm"><div class="skeleton skeleton-text"></div></div>
       </section>
 
       <section class="card mb-3">
         <h2 class="card-title">مشاكل تحتاج مراجعة</h2>
-        <p class="text-sm text-muted mb-2">نقاط مستخرجة من البيانات الحالية عشان تصلحها بسرعة.</p>
+        <p class="text-sm text-muted mb-2">تسجيل دخول فاشل، محتوى مش ظاهر، أو أعطال من بيانات المنصة.</p>
         <div id="issues-block" class="text-sm"><div class="skeleton skeleton-text"></div></div>
       </section>
     </div>
@@ -58,6 +57,15 @@
 
     function card(label, value) {
       return `<div class="card text-center"><p class="text-muted text-sm">${escapeHtml(label)}</p><p style="font-size:1.45rem;font-weight:700;color:var(--primary);margin:4px 0">${value}</p></div>`;
+    }
+
+    function timeLabel(iso) {
+      if (!iso) return '';
+      try {
+        return new Date(iso).toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' });
+      } catch {
+        return String(iso);
+      }
     }
 
     async function safeCount(query) {
@@ -84,7 +92,7 @@
       const ok = await protectAdminPage();
       if (!ok) return;
       document.documentElement.classList.remove('admin-auth-pending');
-      initIcons();
+      initIcons?.();
 
       const summaryEl = document.getElementById('summary-cards');
       const topEl = document.getElementById('top-downloads');
@@ -100,15 +108,17 @@
           topRowsRaw,
           push,
           drafts,
-          noPath
+          noPath,
+          hiddenSubjects,
+          reported
         ] = await Promise.all([
           safeCount(supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'student')),
           safeSelect(
             supabase
               .from('profiles')
-              .select('id, full_name, name, email, role, is_banned, created_at')
+              .select('id, full_name, name, email, role, is_active, is_banned, created_at')
               .order('created_at', { ascending: false })
-              .limit(30)
+              .limit(40)
           ),
           safeCount(supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('is_banned', true)),
           safeCount(supabase.from('materials').select('id', { count: 'exact', head: true })),
@@ -121,14 +131,30 @@
           ),
           safeCount(supabase.from('push_subscriptions').select('id', { count: 'exact', head: true })),
           safeSelect(supabase.from('materials').select('id, title').eq('is_published', false).limit(20)),
-          safeSelect(supabase.from('materials').select('id, title, file_path').is('file_path', null).limit(20))
+          safeSelect(supabase.from('materials').select('id, title, file_path').is('file_path', null).limit(20)),
+          safeSelect(
+            supabase
+              .from('subjects')
+              .select('id, name, is_published, is_active')
+              .or('is_published.eq.false,is_active.eq.false')
+              .limit(30)
+          ),
+          safeSelect(
+            supabase
+              .from('platform_issues')
+              .select('id, issue_type, title, details, page_path, user_email, user_name, resolved, created_at')
+              .order('created_at', { ascending: false })
+              .limit(40)
+          )
         ]);
+
+        const bannedFallback = (recent || []).filter((p) => p.is_active === false || p.is_banned === true).length;
 
         summaryEl.innerHTML =
           card('الطلاب', studentCount) +
           card('الملفات', matCount) +
           card('أجهزة الإشعارات', push) +
-          card('محظورون', bannedCount);
+          card('محظورون', bannedCount || bannedFallback);
 
         const topRows = topRowsRaw.filter((r) => (r.download_count || 0) > 0);
         if (!topRows.length) {
@@ -149,54 +175,84 @@
             '</ul>';
         }
 
-        usersEl.innerHTML = `
-          <p class="mb-2"><strong>إجمالي الطلاب:</strong> ${studentCount}</p>
-          <p class="mb-2 text-muted">آخر الحسابات (حتى 30):</p>
-          <ul style="list-style:none;padding:0;margin:0">
-            ${recent
+        if (!recent.length) {
+          usersEl.innerHTML = '<p class="text-muted">مفيش مستخدمين ظاهرين.</p>';
+        } else {
+          usersEl.innerHTML =
+            '<ul style="list-style:none;padding:0;margin:0">' +
+            recent
               .map((p) => {
-                const name = p.full_name || p.name || 'بدون اسم';
-                const ban = p.is_banned ? ' <span class="badge" style="color:var(--danger)">محظور</span>' : '';
-                return `<li style="padding:6px 0;border-bottom:1px solid var(--border)">${escapeHtml(name)} — <span class="text-muted">${escapeHtml(p.email || '')}</span> · ${escapeHtml(p.role || 'student')}${ban}</li>`;
+                const banned = p.is_active === false || p.is_banned === true;
+                const name = escapeHtml(p.full_name || p.name || 'بدون اسم');
+                const email = escapeHtml(p.email || '—');
+                return `<li style="padding:8px 0;border-bottom:1px solid var(--border)">
+                  <strong>${name}</strong>
+                  <span class="text-muted" dir="ltr"> — ${email}</span>
+                  ${banned ? ' <span class="badge badge-warning">محظور</span>' : ''}
+                  <div class="text-muted" style="font-size:0.8rem">${timeLabel(p.created_at)}</div>
+                </li>`;
               })
-              .join('') || '<li class="text-muted">لا توجد حسابات</li>'}
-          </ul>`;
+              .join('') +
+            '</ul>';
+        }
 
         const issues = [];
-        if (drafts.length) {
-          issues.push(
-            `فيه <strong>${drafts.length}</strong> ملف/ملفات مسودة مش منشورة:` +
-              '<ul style="margin:6px 0 0;padding-right:18px">' +
-              drafts.map((d) => `<li>${escapeHtml(d.title || d.id)}</li>`).join('') +
-              '</ul>'
-          );
+        for (const r of reported || []) {
+          if (r.resolved) continue;
+          issues.push({
+            kind: r.issue_type || 'report',
+            title: r.title || 'مشكلة',
+            detail: [r.user_name || r.user_email, r.page_path, r.details].filter(Boolean).join(' · '),
+            when: r.created_at
+          });
         }
-        if (noPath.length) {
-          issues.push(
-            `ملفات بدون مسار ملف — ${noPath.length}:` +
-              '<ul style="margin:6px 0 0;padding-right:18px">' +
-              noPath.map((d) => `<li>${escapeHtml(d.title || d.id)}</li>`).join('') +
-              '</ul>'
-          );
+        for (const s of hiddenSubjects || []) {
+          issues.push({
+            kind: 'hidden_subject',
+            title: 'مادة مخفية: ' + (s.name || s.id),
+            detail: 'الطلاب مش شايفين المادة ولا مواردها',
+            when: null
+          });
         }
-        if (bannedCount > 0) {
-          issues.push(`عدد المحظورين: <strong>${bannedCount}</strong> — راجع <a href="/admin/codes.html">كودات الطلاب</a>.`);
+        for (const d of drafts || []) {
+          issues.push({
+            kind: 'draft',
+            title: 'ملف مسودة: ' + (d.title || d.id),
+            detail: 'is_published = false — مش ظاهر للطلاب',
+            when: null
+          });
         }
+        for (const d of noPath || []) {
+          issues.push({
+            kind: 'missing_file',
+            title: 'ملف بدون مسار: ' + (d.title || d.id),
+            detail: 'file_path فاضي — التنزيل مش هيشتغل',
+            when: null
+          });
+        }
+
         if (!issues.length) {
-          issuesEl.innerHTML = '<p class="text-muted">مفيش مشاكل واضحة من البيانات الحالية.</p>';
+          issuesEl.innerHTML = '<p class="text-muted">مفيش مشاكل ظاهرة دلوقتي.</p>';
         } else {
           issuesEl.innerHTML =
-            '<ul style="padding-right:18px;margin:0;line-height:1.7">' +
-            issues.map((t) => `<li style="margin-bottom:10px">${t}</li>`).join('') +
+            '<ul style="list-style:none;padding:0;margin:0">' +
+            issues
+              .slice(0, 50)
+              .map(
+                (i) =>
+                  `<li style="padding:10px 0;border-bottom:1px solid var(--border)">
+                    <span class="badge">${escapeHtml(i.kind)}</span>
+                    <strong style="margin-inline-start:6px">${escapeHtml(i.title)}</strong>
+                    ${i.detail ? `<div class="text-muted">${escapeHtml(i.detail)}</div>` : ''}
+                    ${i.when ? `<div class="text-muted" style="font-size:0.8rem">${timeLabel(i.when)}</div>` : ''}
+                  </li>`
+              )
+              .join('') +
             '</ul>';
         }
       } catch (err) {
         console.error(err);
-        document.documentElement.classList.remove('admin-auth-pending');
-        showError(summaryEl, 'تعذر تحميل الإحصائيات. حاول مرة أخرى.');
-        topEl.innerHTML = '';
-        usersEl.innerHTML = '';
-        issuesEl.innerHTML = '';
+        showError(summaryEl, 'تعذر تحميل الإحصائيات.');
       }
     }
 
