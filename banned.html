@@ -15,11 +15,23 @@
   <main class="page">
     <div class="container">
       <div class="banned-box">
-        <h1 style="font-size:1.2rem">تم حظرك من المنصة</h1>
-        <p class="text-sm text-muted">اتكلم مع المشرف أو الليدر علشان تفك الحظر.</p>
+        <h1 style="font-size:1.2rem;margin-bottom:10px">تم حظر حسابك</h1>
+        <p class="text-sm text-muted" style="line-height:1.7;margin-bottom:16px">
+          حسابك متوقف من دخول المنصة حاليًا.<br/>
+          كلم المطور أو الإدارة لفك الحظر.
+        </p>
         <a class="btn btn-primary" href="/login.html">تسجيل الدخول</a>
       </div>
     </div>
   </main>
+  <script type="module">
+    import { protectPage } from '/assets/js/auth.js';
+    (async () => {
+      try {
+        const r = await protectPage();
+        if (r) location.replace('/home.html');
+      } catch { /* stay */ }
+    })();
+  </script>
 </body>
 </html>
