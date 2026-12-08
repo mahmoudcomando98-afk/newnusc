@@ -4,36 +4,116 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="robots" content="noindex,nofollow" />
-  <title>رفع ملف للمادة | NUSC</title>
-  <link rel="stylesheet" href="/assets/css/main.css?v=summary-tu-1" />
-  <link rel="stylesheet" href="/assets/css/neutral-theme.css?v=summary-tu-1" />
+  <title>رفع ملف للمادة | COMANDO</title>
+  <link rel="stylesheet" href="/assets/css/main.css?v=tu-ui-2" />
+  <link rel="stylesheet" href="/assets/css/neutral-theme.css?v=tu-ui-2" />
   <style>
-    body { background: #f7f5f2; }
-    .tu-wrap { max-width: 480px; margin: 0 auto; padding: 24px 16px 40px; }
-    .tu-card { background: #fff; border: 1px solid #e8e4df; border-radius: 12px; padding: 20px 18px; }
-    .tu-card h1 { margin: 0 0 6px; font-size: 1.15rem; }
-    .tu-meta { margin: 0 0 16px; color: #6b645c; font-size: 0.88rem; line-height: 1.5; }
-    .tu-note { margin: 12px 0 0; font-size: 0.8rem; color: #8a8278; }
-    .tu-error { background: #faf2f2; border: 1px solid #e8d5d5; color: #8a3a3a; border-radius: 10px; padding: 14px; }
+    :root {
+      --tu-bg: #f6f4f1;
+      --tu-card: #fff;
+      --tu-border: #e6e1da;
+      --tu-text: #2c2926;
+      --tu-muted: #7a736b;
+      --tu-primary: #c45c26;
+      --tu-primary-soft: rgba(196, 92, 38, 0.1);
+      --tu-ok: #1d5c2e;
+      --tu-ok-bg: rgba(34, 120, 60, 0.08);
+      --tu-err: #8a3a3a;
+      --tu-err-bg: #faf2f2;
+    }
+    body { background: var(--tu-bg); color: var(--tu-text); margin: 0; font-family: inherit; }
+    .tu-wrap { max-width: 440px; margin: 0 auto; padding: 20px 14px 36px; }
+    .tu-brand {
+      display: flex; align-items: center; gap: 8px;
+      margin-bottom: 16px; color: var(--tu-muted); font-size: 0.82rem; font-weight: 700;
+    }
+    .tu-brand-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--tu-primary); display: inline-block;
+    }
+    .tu-card {
+      background: var(--tu-card);
+      border: 1px solid var(--tu-border);
+      border-radius: 14px;
+      padding: 18px 16px;
+      box-shadow: 0 1px 2px rgba(0,0,0,.03);
+    }
+    .tu-card h1 { margin: 0 0 6px; font-size: 1.12rem; line-height: 1.35; }
+    .tu-meta { margin: 0 0 14px; color: var(--tu-muted); font-size: 0.84rem; line-height: 1.5; }
+    .tu-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
+    .tu-chip {
+      display: inline-flex; align-items: center;
+      padding: 3px 9px; border-radius: 999px;
+      background: var(--tu-primary-soft); color: var(--tu-primary);
+      font-size: 0.75rem; font-weight: 700;
+    }
+    .tu-chip-muted { background: #f0ece7; color: var(--tu-muted); }
+    .form-group { margin-bottom: 12px; }
+    .form-label { display: block; margin-bottom: 5px; font-size: 0.84rem; font-weight: 600; }
+    .form-input, .form-select, .form-textarea {
+      width: 100%; box-sizing: border-box;
+      border: 1px solid var(--tu-border); border-radius: 10px;
+      padding: 10px 12px; font: inherit; background: #fff;
+    }
+    .form-input:focus, .form-select:focus, .form-textarea:focus {
+      outline: 2px solid rgba(196,92,38,.25); border-color: #d9a07a;
+    }
+    .tu-file {
+      border: 1.5px dashed #d5cfc6; border-radius: 12px;
+      padding: 14px 12px; background: #faf9f7; text-align: center;
+    }
+    .tu-file input[type=file] { width: 100%; font-size: 0.82rem; }
+    .tu-file-hint { margin: 6px 0 0; font-size: 0.75rem; color: var(--tu-muted); }
+    .tu-note { margin: 12px 0 0; font-size: 0.78rem; color: var(--tu-muted); line-height: 1.45; }
+    .tu-error {
+      background: var(--tu-err-bg); border: 1px solid #e8d5d5; color: var(--tu-err);
+      border-radius: 12px; padding: 14px 16px; font-size: 0.9rem; line-height: 1.5;
+    }
+    .tu-done-icon {
+      width: 40px; height: 40px; border-radius: 50%;
+      background: var(--tu-ok-bg); color: var(--tu-ok);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.2rem; font-weight: 700; margin-bottom: 10px;
+    }
+    .btn-primary {
+      background: var(--tu-primary); color: #fff; border: 0;
+      border-radius: 10px; padding: 11px 14px; font: inherit; font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-primary:disabled { opacity: .65; cursor: not-allowed; }
+    .btn-block { width: 100%; display: block; }
     .upload-progress { margin: 12px 0 4px; }
-    .upload-progress-track { height: 10px; border-radius: 999px; background: rgba(0,0,0,.08); overflow: hidden; }
-    .upload-progress-fill { height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, #c45c26, #e08a4f); transition: width .15s ease-out; }
-    .upload-progress-text { margin: 8px 0 0; font-size: 0.8rem; color: #8a8278; font-weight: 600; }
+    .upload-progress-track { height: 8px; border-radius: 999px; background: rgba(0,0,0,.07); overflow: hidden; }
+    .upload-progress-fill { height: 100%; width: 0%; border-radius: 999px; background: var(--tu-primary); transition: width .15s ease-out; }
+    .upload-progress-text { margin: 8px 0 0; font-size: 0.78rem; color: var(--tu-muted); font-weight: 600; }
+    .hidden { display: none !important; }
+    .tu-loading { display: flex; align-items: center; gap: 10px; color: var(--tu-muted); font-size: 0.9rem; }
+    .tu-spinner {
+      width: 16px; height: 16px; border: 2px solid #e0d9d1; border-top-color: var(--tu-primary);
+      border-radius: 50%; animation: tu-spin .7s linear infinite;
+    }
+    @keyframes tu-spin { to { transform: rotate(360deg); } }
   </style>
 </head>
 <body>
   <div class="tu-wrap">
+    <div class="tu-brand"><span class="tu-brand-dot" aria-hidden="true"></span> COMANDO · رفع المدرّس</div>
+
     <div id="state-loading" class="tu-card">
-      <p class="text-sm text-muted" style="margin:0">جاري التحقق من الرابط...</p>
+      <div class="tu-loading"><span class="tu-spinner" aria-hidden="true"></span> جاري التحقق من الرابط...</div>
     </div>
-    <div id="state-error" class="tu-error hidden"></div>
+
+    <div id="state-error" class="tu-error hidden" role="alert"></div>
+
     <div id="state-form" class="tu-card hidden">
       <h1 id="subject-title">رفع ملف</h1>
       <p class="tu-meta" id="subject-meta"></p>
+      <div class="tu-chips" id="subject-chips" hidden></div>
+
       <form id="upload-form">
         <div class="form-group">
           <label class="form-label" for="title">اسم الملف *</label>
-          <input type="text" id="title" class="form-input" required maxlength="180" placeholder="مثال: ملخص الباب الأول" />
+          <input type="text" id="title" class="form-input" required maxlength="180" placeholder="مثال: محاضرة 3 — الباب الثاني" autocomplete="off" />
         </div>
         <div class="form-group">
           <label class="form-label" for="material_type">القسم</label>
@@ -41,26 +121,31 @@
         </div>
         <div class="form-group">
           <label class="form-label" for="description">وصف (اختياري)</label>
-          <textarea id="description" class="form-textarea" rows="2" maxlength="1000"></textarea>
+          <textarea id="description" class="form-textarea" rows="2" maxlength="1000" placeholder="ملاحظة قصيرة للطلاب..."></textarea>
         </div>
         <div class="form-group">
           <label class="form-label" for="file">الملف *</label>
-          <input type="file" id="file" class="form-input" required accept=".pdf,.doc,.docx,.ppt,.pptx,.zip,.rar,.jpg,.jpeg,.png,.webp,.xls,.xlsx" />
+          <div class="tu-file">
+            <input type="file" id="file" required accept=".pdf,.doc,.docx,.ppt,.pptx,.zip,.rar,.jpg,.jpeg,.png,.webp,.xls,.xlsx" />
+            <p class="tu-file-hint">PDF · Word · PowerPoint · صور · حتى 200 ميجا</p>
+          </div>
         </div>
         <div id="upload-progress" class="upload-progress hidden" role="status" aria-live="polite">
           <div class="upload-progress-track"><div class="upload-progress-fill" id="upload-progress-fill"></div></div>
           <p class="upload-progress-text" id="upload-progress-text">0%</p>
         </div>
-        <button type="submit" class="btn btn-primary" id="submit-btn" style="width:100%">رفع الملف</button>
+        <button type="submit" class="btn-primary btn-block" id="submit-btn">رفع الملف</button>
         <p class="tu-note">الرابط مخصص لرفع ملفات المادة دي فقط. مفيش وصول لأي جزء تاني من المنصة.</p>
       </form>
     </div>
+
     <div id="state-done" class="tu-card hidden">
-      <h1>تم الرفع</h1>
+      <div class="tu-done-icon" aria-hidden="true">✓</div>
+      <h1>تم الرفع بنجاح</h1>
       <p class="tu-meta">الملف اتضاف للمادة. تقدر ترفع ملف كمان أو تقفل الصفحة.</p>
-      <button type="button" class="btn btn-primary" id="again-btn" style="width:100%">رفع ملف آخر</button>
+      <button type="button" class="btn-primary btn-block" id="again-btn">رفع ملف آخر</button>
     </div>
   </div>
-  <script type="module" src="/assets/js/teacher-upload.js?v=summary-1"></script>
+  <script type="module" src="/assets/js/teacher-upload.js?v=tu-ui-2"></script>
 </body>
 </html>
