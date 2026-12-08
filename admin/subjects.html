@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <style>html.admin-auth-pending body{visibility:hidden!important}</style>
   <script>document.documentElement.classList.add('admin-auth-pending')</script>
-  <title>إدارة المواد | NUSC</title>
-  <link rel="stylesheet" href="/assets/css/main.css?v=neutral-v2" />
-  <link rel="stylesheet" href="/assets/css/neutral-theme.css?v=neutral-v2" />
+  <title>إدارة المواد | COMANDO</title>
+  <link rel="stylesheet" href="/assets/css/main.css?v=comando-2" />
+  <link rel="stylesheet" href="/assets/css/neutral-theme.css?v=comando-2" />
 </head>
 <body>
   <header class="app-header">
@@ -29,7 +29,7 @@
           <div class="form-group"><label class="form-label">رمز المادة</label><input type="text" id="code" class="form-input" dir="ltr" /></div>
           <div class="form-group"><label class="form-label">المحاضر</label><input type="text" id="instructor" class="form-input" /></div>
           <div class="form-group"><label class="form-label">الوصف</label><textarea id="description" class="form-textarea"></textarea></div>
-          <div class="form-group"><label class="form-check"><input type="checkbox" id="is_active" checked /><span>منشورة</span></label></div>
+          <div class="form-group"><label class="form-check"><input type="checkbox" id="is_active" checked /><span>ظاهرة للطلاب (لو اتشالت العلامة المادة ومواردها بتختفي)</span></label></div>
           <div class="flex gap-1"><button type="submit" class="btn btn-primary">حفظ</button><button type="button" class="btn btn-secondary" id="cancel-btn">إلغاء</button></div>
         </form>
       </div>
@@ -69,7 +69,7 @@
                 <div class="card-meta">
                   ${s.code ? `<span class="badge badge-primary">${escapeHtml(s.code)}</span>` : ''}
                   ${s.instructor ? `<span>${escapeHtml(s.instructor)}</span>` : ''}
-                  <span class="badge ${(s.is_active ?? s.is_published ?? true) ? 'badge-success' : 'badge-warning'}">${(s.is_active ?? s.is_published ?? true) ? 'منشورة' : 'مسودة'}</span>
+                  <span class="badge ${(s.is_active ?? s.is_published ?? true) ? 'badge-success' : 'badge-warning'}">${(s.is_active ?? s.is_published ?? true) ? 'ظاهرة' : 'مخفية'}</span>
                 </div>
               </div>
               <div class="flex gap-1">
@@ -112,8 +112,7 @@
 
     async function saveSubjectRecord(id, payload) {
       const activeValue = payload.is_published ?? payload.is_active ?? true;
-      const candidate = { ...payload, is_published: activeValue };
-      delete candidate.is_active;
+      const candidate = { ...payload, is_published: activeValue, is_active: activeValue };
       const triedActiveColumns = new Set();
 
       for (let attempt = 0; attempt < 10; attempt += 1) {
@@ -128,9 +127,7 @@
         );
         if (activeColumn) {
           triedActiveColumns.add(activeColumn);
-          const otherColumn = activeColumn === 'is_published' ? 'is_active' : 'is_published';
           delete candidate[activeColumn];
-          if (!triedActiveColumns.has(otherColumn)) candidate[otherColumn] = activeValue;
           continue;
         }
 
@@ -157,7 +154,8 @@
           code: document.getElementById('code').value.trim() || null,
           instructor: document.getElementById('instructor').value.trim() || null,
           description: document.getElementById('description').value.trim() || null,
-          is_published: document.getElementById('is_active').checked
+          is_published: document.getElementById('is_active').checked,
+          is_active: document.getElementById('is_active').checked
         };
         const { data, error } = await saveSubjectRecord(id, payload);
         if (error || !data?.id) {
@@ -173,5 +171,6 @@
     }
     init();
   </script>
+  <script type="module" src="../assets/js/admin-subjects-visibility.js?v=1"></script>
 </body>
 </html>
