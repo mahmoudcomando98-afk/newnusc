@@ -76,8 +76,13 @@ function isLectureMaterialType(type) {
 
 async function getVisibleSubjectIdSet() {
   try {
-    const subjects = await fetchSubjects(300);
-    return new Set((subjects || []).map((s) => s.id).filter(Boolean));
+    const rows = await selectSafe(
+      'subjects',
+      'id, is_published, is_active',
+      { order: 'name', ascending: true, limit: 300 }
+    );
+    const visible = (rows || []).filter(isVisibleRow);
+    return new Set(visible.map((s) => s.id).filter(Boolean));
   } catch {
     return null;
   }
@@ -87,7 +92,11 @@ async function filterByVisibleSubjects(rows) {
   const list = rows || [];
   if (!list.length) return list;
   const ids = await getVisibleSubjectIdSet();
+  // null = فشل التحميل → متفلترش عشان البيانات متختفيش
   if (!ids) return list;
+  if (ids.size === 0) {
+    return list.filter((row) => !row.subject_id);
+  }
   return list.filter((row) => !row.subject_id || ids.has(row.subject_id));
 }
 
