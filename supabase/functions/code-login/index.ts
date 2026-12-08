@@ -2,7 +2,7 @@
 //   supabase functions deploy code-login --no-verify-jwt
 //
 // نظام الدخول بالكود الجامعي فقط (لا بريد/كلمة مرور).
-// - login: يتحقق من الكود → ينشئ/يربط مستخدم Supabase → يرجع hashed token يتحقق منه العميل محليًا.
+// - login: يتحقق من الكود → ينشئ/يربط مستخدم Supabase → يرجع hashed token + email يتحقق منهما العميل محليًا.
 // - lookup: بحث بالاسم (للذين نسوا كودهم) — محصور بحد 6 نتائج مع حد معدّل معدل الطلبات.
 // SECURITY: لا يُرجع أي بيانات إلا بعد التحقق؛ الحسابات تُنشأ ببريد اصطناعي مشتق من الكود.
 
@@ -21,7 +21,6 @@ const LOOKUP_WINDOW_KEY = 'code-lookup-global';
 const LOOKUP_MAX_PER_MINUTE = 60;
 
 function normCode(input: string): string {
-  // قصّ الفراغات + توحيد كل الفراغات لفراغ واحد + أحرف علوية لاتينية
   return String(input || '')
     .trim()
     .replace(/\s+/g, ' ')
@@ -30,8 +29,8 @@ function normCode(input: string): string {
 
 function normArabic(input: string): string {
   return String(input || '')
-    .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06DC\u06DF-\u06E8\u06EA-\u06ED]/g, '') // تشكيل وعلامات
-    .replace(/\u0640/g, '') // التطويل ـ
+    .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06DC\u06DF-\u06E8\u06EA-\u06ED]/g, '')
+    .replace(/\u0640/g, '')
     .replace(/[أإآا]/g, 'ا')
     .replace(/[ىئ]/g, 'ي')
     .replace(/\s+/g, ' ')
@@ -47,9 +46,6 @@ function jsonResponse(body: unknown, status = 200) {
 }
 
 function syntheticEmail(codeNorm: string): string {
-  //بريد اصطناعي مشتق من الكود (غير قابل للعكس ولا يُعرض للمستخدم)
-  //يفضل الهاش حتى مع الأكواد العربية
-  // ملاحظة: btoa غير متاحة في Deno لكل أنواع السلاسل، فنستخدم hex من crypto
   return 'sc-' + codeNormToHex(codeNorm).slice(0, 32) + '@' + SYNTHETIC_DOMAIN;
 }
 
@@ -76,14 +72,17 @@ Deno.serve(async (req) => {
       auth: { autoRefreshToken: false, persistSession: false }
     });
 
-    const body = await req.json().catch(() => ({}));
+    let body: Record<string, unknown> = {};
+    try {
+      body = await req.json();
+    } catch {
+      return jsonResponse({ error: 'طلب غير صالح' }, 400);
+    }
+
     const action = String(body?.action || 'login');
 
-    // ---------------------------------------------------------------
-    // lookup — "هل نسيت الكود الجامعي؟" اكتب اسمك → يظهر الاسم + الكود
-    // ---------------------------------------------------------------
     if (action === 'lookup') {
-      const raw = String(body?.query || '').trim();
+      const raw = String(body?.query || body?.name || '').trim();
       if (raw.length < MIN_QUERY_LEN) {
         return jsonResponse({ ok: false, error: 'اكتب 3 أحرف على الأقل من اسمك' });
       }
@@ -91,7 +90,6 @@ Deno.serve(async (req) => {
         return jsonResponse({ ok: false, error: 'الاسم طويل جدًا' });
       }
 
-      // حد معدّل شامل (أفضل جهد — الجدول كبير لكن الطلبات محدودة بمعدّل منخفض)
       try {
         const { data: allowed } = await admin.rpc('check_rate_limit', {
           p_key: LOOKUP_WINDOW_KEY,
@@ -126,9 +124,7 @@ Deno.serve(async (req) => {
       return jsonResponse({ ok: true, results: matches });
     }
 
-    // ---------------------------------------------------------------
-    // login — دخول/تسجيل بالكود الجامعي
-    // ---------------------------------------------------------------
+    // login
     const code = normCode(String(body?.code || ''));
     if (!code) {
       return jsonResponse({ ok: false, error: 'اكتب الكود الجامعي أولًا' });
@@ -147,43 +143,48 @@ Deno.serve(async (req) => {
       return jsonResponse({ ok: false, error: 'تعذر التحقق من الكود الآن. حاول مرة أخرى.' });
     }
     if (!row) {
-      return jsonResponse({ ok: false, error: 'الكود غير صحيح. تأكد من الكود أو تواصل مع الإدارة.' });
+      return jsonResponse({ ok: false, error: 'الكود غير صحيح. تأكد من الكود وحاول مرة أخرى.' });
     }
     if (row.is_active === false) {
-      return jsonResponse({ ok: false, error: 'هذا الكود موقوف مؤقتًا. تواصل مع الإدارة.' });
+      return jsonResponse({ ok: false, error: 'هذا الكود موقّف. تواصل مع الإدارة.' });
     }
 
-    // جهازان بحد أقصى للطالب، وجهاز واحد فقط للأدمن/المشرف
-    const deviceId = String(body?.device_id || '').trim();
-    if (!deviceId || deviceId.length < 8 || deviceId.length > 64) {
-      return jsonResponse({ ok: false, error: 'تعذر تحديد الجهاز. امسح بيانات المتصفح (Caches) وجرب تاني.' });
+    const fullName = String(row.full_name || '').trim() || 'طالب';
+    const role = String(row.role || 'student').toLowerCase() === 'admin' ? 'admin' : 'student';
+    const codeGender = row.gender ? String(row.gender) : null;
+    const email = syntheticEmail(code);
+    const deviceId = String(body?.device_id || '').trim().slice(0, 120);
+
+    // أجهزة مربوطة
+    let bound: string[] = [];
+    try {
+      if (Array.isArray(row.device_ids)) bound = row.device_ids.map(String).filter(Boolean);
+      else if (row.device_id) bound = [String(row.device_id)];
+    } catch {
+      bound = row.device_id ? [String(row.device_id)] : [];
     }
-    const roleRaw = row.role === 'admin' || row.role === 'moderator' ? row.role : 'student';
-    const isStaff = roleRaw === 'admin' || roleRaw === 'moderator';
-    const deviceLimit = isStaff ? 1 : 2;
-    const bound = Array.isArray(row.device_ids) && row.device_ids.length
-      ? row.device_ids.slice()
-      : (row.device_id && String(row.device_id).trim() ? [String(row.device_id)] : []);
-    const alreadyBound = bound.includes(deviceId);
-    if (!alreadyBound && bound.length >= deviceLimit) {
+
+    const maxDevices = role === 'admin' ? 1 : 2;
+    const alreadyBound = deviceId && bound.includes(deviceId);
+    if (deviceId && !alreadyBound && bound.length >= maxDevices) {
       return jsonResponse({
         ok: false,
-        error: isStaff
-          ? 'حساب الأدمن مسموح على جهاز واحد فقط — تواصل مع الإدارة لإعادة ضبط الجهاز.'
-          : 'كودك مفتوح على جهازين كمان بس. تواصل مع الإدارة لإعادة ضبط الجهاز.'
+        error:
+          role === 'admin'
+            ? 'هذا الحساب مربوط بجهاز آخر. اطلب إعادة ضبط الأجهزة من الإدارة.'
+            : 'وصلت للحد الأقصى للأجهزة (جهازين). اطلب إعادة ضبط الأجهزة من الإدارة.'
       });
     }
-    const newBound = alreadyBound ? bound : [...bound, deviceId];
 
-    const fullName = String(row.full_name || '').trim();
-    const role = row.role === 'admin' || row.role === 'moderator' ? row.role : 'student';
-    const email = syntheticEmail(code);
-    const codeGender = row.gender === 'male' || row.gender === 'female' ? row.gender : null;
+    const newBound = alreadyBound
+      ? bound
+      : deviceId
+        ? [...bound, deviceId].slice(-maxDevices)
+        : bound;
 
     let userId: string | null = row.linked_user_id || null;
 
     if (!userId) {
-      // أول مرة للكود: أنشئ مستخدم Supabase ببريد اصطناعي + كلمة سر عشوائية (غير مستخدمة أبدًا)
       const randomPassword =
         crypto.randomUUID().replace(/-/g, '') + crypto.randomUUID().replace(/-/g, '');
       const { data: created, error: createErr } = await admin.auth.admin.createUser({
@@ -197,7 +198,6 @@ Deno.serve(async (req) => {
         if (!/already|exists|registered/i.test(msg)) {
           return jsonResponse({ error: 'تعذر إنشاء الحساب. حاول مرة أخرى أو تواصل مع الإدارة.' }, 500);
         }
-        // المستخدم موجود بالفعل ببريد اصطناعي مطابق — نسترجعه عبر رابط سحر
         const { data: link, error: linkErr } = await admin.auth.admin.generateLink({
           type: 'magiclink',
           email
@@ -210,25 +210,22 @@ Deno.serve(async (req) => {
         userId = created.user.id;
       }
 
-      // اربط الكود بالمستخدم والجهاز (جهازان بحد أقصى للطالب، واحد للأدمن)
       await admin
         .from('student_codes')
         .update({
           linked_user_id: userId,
           device_ids: newBound,
-          device_id: deviceId,
+          device_id: deviceId || null,
           updated_at: new Date().toISOString()
         })
         .eq('id', row.id);
-    } else if (!alreadyBound) {
-      // طالب يستخدم جهاز ثاني — نضيفه للأجهزة المربوطة
+    } else if (!alreadyBound && deviceId) {
       await admin
         .from('student_codes')
         .update({ device_ids: newBound, device_id: deviceId, updated_at: new Date().toISOString() })
         .eq('id', row.id);
     }
 
-    // زامن ملف البروفايل مع بيانات الكود (الاسم والدور من الكود هو مصدر الحقيقة)
     const { data: profile } = await admin
       .from('profiles')
       .select('id, full_name, role, gender')
@@ -248,14 +245,12 @@ Deno.serve(async (req) => {
       const patch: Record<string, unknown> = {};
       if (profile.full_name !== fullName) patch.full_name = fullName;
       if (profile.role !== role) patch.role = role;
-      // الأدمن لو عدل الجنس في الكود — الاختيار اليدوي يفوز وهيتسجل في البروفايل عند الدخول
       if (codeGender && profile.gender !== codeGender) patch.gender = codeGender;
       if (Object.keys(patch).length) {
         await admin.from('profiles').update(patch).eq('id', userId);
       }
     }
 
-    // أصدر رابط سحر للبريد الاصطناعي؛ العميل يتحقق منه ويكمل الجلسة محليًا
     const { data: link, error: linkErr } = await admin.auth.admin.generateLink({
       type: 'magiclink',
       email
@@ -265,9 +260,11 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: 'تعذر إنشاء جلسة الدخول. حاول مرة أخرى.' }, 500);
     }
 
+    // مهم: العميل محتاج email + token_hash مع بعض عشان verifyOtp
     return jsonResponse({
       ok: true,
       token_hash: hashedToken,
+      email,
       type: 'magiclink',
       full_name: fullName,
       role
