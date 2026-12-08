@@ -40,10 +40,7 @@ async function selectCols(table, cols, { order = 'created_at', ascending = false
   return data || [];
 }
 
-/* تذكر نتيجة الـ narrow select لكل جدول خلال الجلسة:
-   - أول مرة: جرّب الأعمدة المطلوبة (سريع).
-   - لو فشلت (الداتابيز متأخر عن الكود): استخدم * مباشرة بدون رسائل خطأ متكررة. */
-const narrowState = new Map(); // table -> 'failed'
+const narrowState = new Map();
 
 async function selectSafe(table, preferredCols, opts) {
   if (narrowState.get(table) !== 'failed') {
@@ -77,6 +74,23 @@ function isLectureMaterialType(type) {
   return !excluded.has(t);
 }
 
+async function getVisibleSubjectIdSet() {
+  try {
+    const subjects = await fetchSubjects(300);
+    return new Set((subjects || []).map((s) => s.id).filter(Boolean));
+  } catch {
+    return null;
+  }
+}
+
+async function filterByVisibleSubjects(rows) {
+  const list = rows || [];
+  if (!list.length) return list;
+  const ids = await getVisibleSubjectIdSet();
+  if (!ids) return list;
+  return list.filter((row) => !row.subject_id || ids.has(row.subject_id));
+}
+
 export async function fetchSubjects(limit = 50) {
   const rows = await selectSafe(
     'subjects',
@@ -105,12 +119,11 @@ export async function fetchMaterials(limit = 40) {
     'id, title, subject_id, material_type, file_type, file_size, is_published, publish_at, is_important, is_pinned, is_delivered, due_at, download_count, created_at',
     { order: 'created_at', ascending: false, limit }
   );
-  return rows.filter(isVisibleRow);
+  const visible = rows.filter(isVisibleRow);
+  return filterByVisibleSubjects(visible);
 }
 
 export async function fetchQuizzes(limit = 40) {
-  /* نجيب عدد أكبر ونرتّب بالأحدث، لأن الترتيب بـ start_at تصاعدي
-     كان بيملأ الحد بالكويزات القديمة المنتهية ويخفي القادمة. */
   const cols =
     'id, title, subject_id, status, start_at, end_at, quiz_date, duration_minutes, is_published, is_active, created_at';
   let rows = [];
@@ -127,7 +140,8 @@ export async function fetchQuizzes(limit = 40) {
       { order: 'created_at', ascending: false, limit: Math.max(limit, 40) }
     );
   }
-  return (rows || []).filter(isVisibleRow);
+  const visible = (rows || []).filter(isVisibleRow);
+  return filterByVisibleSubjects(visible);
 }
 
 export async function fetchLectureFeed(limit = 20) {
@@ -144,10 +158,12 @@ export async function fetchLectureFeed(limit = 20) {
     ).catch(() => [])
   ]);
 
-  const materialLectures = (matsResult || [])
+  let materialLectures = (matsResult || [])
     .filter(isVisibleRow)
     .filter((m) => isLectureMaterialType(m.material_type));
-  const lectureRows = (lecResult || []).filter(isVisibleRow);
+  let lectureRows = (lecResult || []).filter(isVisibleRow);
+  materialLectures = await filterByVisibleSubjects(materialLectures);
+  lectureRows = await filterByVisibleSubjects(lectureRows);
 
   const subjectIds = [
     ...new Set([...lectureRows, ...materialLectures].map((x) => x.subject_id).filter(Boolean))
