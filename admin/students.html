@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <style>html.admin-auth-pending body{visibility:hidden!important}</style>
+  <script>document.documentElement.classList.add('admin-auth-pending')</script>
+  <title>إدارة الطلاب | COMANDO</title>
+  <link rel="stylesheet" href="/assets/css/main.css?v=comando-2" />
+  <link rel="stylesheet" href="/assets/css/neutral-theme.css?v=comando-2" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="container">
+      <a href="/admin/index.html" class="logo">
+        <span class="logo-icon">C</span>
+        <span>إدارة الطلاب</span>
+      </a>
+      <a href="/admin/index.html" class="btn btn-sm btn-secondary">رجوع</a>
+    </div>
+  </header>
+  <main class="page" style="padding-bottom:32px">
+    <div class="container page-content">
+      <h1 class="mb-2" style="font-size:1.15rem">الطلاب والحظر</h1>
+      <p class="text-sm text-muted mb-3">ابحث بالاسم أو الإيميل أو الكود. المحظور يشوف رسالة «تم حظر حسابك» ومش هيقدر يستخدم المنصة.</p>
+      <div class="form-group mb-3">
+        <input type="search" id="student-search" class="form-input" placeholder="بحث بالاسم أو الإيميل أو الكود..." autocomplete="off" />
+      </div>
+      <div id="students-list"><div class="skeleton-card"><div class="skeleton skeleton-title"></div></div></div>
+    </div>
+  </main>
+  <script type="module">
+    import { supabase } from '../assets/js/supabase.js';
+    import { protectAdminPage } from '../assets/js/auth.js';
+    import { escapeHtml, showEmpty, showError, showToast, debounce, initIcons } from '../assets/js/utils.js';
+
+    let allRows = [];
+
+    function isBanned(p) {
+      return p.is_active === false || p.is_banned === true;
+    }
+
+    function render(rows) {
+      const el = document.getElementById('students-list');
+      if (!rows.length) {
+        showEmpty(el, 'مفيش نتائج.');
+        return;
+      }
+      el.innerHTML = rows.map((p) => {
+        const banned = isBanned(p);
+        const name = escapeHtml(p.full_name || p.name || 'بدون اسم');
+        const email = escapeHtml(p.email || '—');
+        const code = escapeHtml(p.student_id || p.university_code || '');
+        return `<div class="card mb-2">
+          <div class="flex justify-between items-center flex-wrap gap-1">
+            <div>
+              <h3 class="card-title" style="font-size:1rem">${name}</h3>
+              <div class="card-meta text-sm text-muted">
+                <span dir="ltr">${email}</span>
+                ${code ? `<span>· ${code}</span>` : ''}
+                <span class="badge ${banned ? 'badge-warning' : 'badge-success'}">${banned ? 'محظور' : 'نشط'}</span>
+              </div>
+            </div>
+            <button type="button" class="btn btn-sm ${banned ? 'btn-primary' : 'btn-danger'}"
+              data-id="${p.id}" data-banned="${banned ? '1' : '0'}">
+              ${banned ? 'فك الحظر' : 'حظر'}
+            </button>
+          </div>
+        </div>`;
+      }).join('');
+
+      el.querySelectorAll('button[data-id]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const id = btn.getAttribute('data-id');
+          const ban = btn.getAttribute('data-banned') !== '1';
+          if (ban && !confirm('حظر الحساب ده؟ مش هيقدر يدخل المنصة.')) return;
+          btn.disabled = true;
+          try {
+            const payload = { is_active: !ban, is_banned: ban };
+            let { error } = await supabase.from('profiles').update(payload).eq('id', id);
+            if (error) {
+              const r = await supabase.from('profiles').update({ is_active: !ban }).eq('id', id);
+              error = r.error;
+            }
+            if (error) throw error;
+            showToast(ban ? 'تم حظر الحساب' : 'تم فك الحظر', 'success');
+            await load();
+          } catch (e) {
+            showToast(e?.message || 'تعذر تحديث الحساب', 'error');
+          } finally {
+            btn.disabled = false;
+          }
+        });
+      });
+    }
+
+    function filter(q) {
+      const s = String(q || '').trim().toLowerCase();
+      if (!s) return render(allRows);
+      render(allRows.filter((p) => {
+        const blob = [p.full_name, p.name, p.email, p.student_id, p.university_code]
+          .filter(Boolean).join(' ').toLowerCase();
+        return blob.includes(s);
+      }));
+    }
+
+    async function load() {
+      const el = document.getElementById('students-list');
+      try {
+        let { data, error } = await supabase
+          .from('profiles')
+          .select('id, full_name, name, email, student_id, university_code, role, is_active, is_banned, created_at')
+          .order('created_at', { ascending: false })
+          .limit(500);
+        if (error) {
+          const r = await supabase
+            .from('profiles')
+            .select('id, full_name, email, role, is_active, created_at')
+            .order('created_at', { ascending: false })
+            .limit(500);
+          data = r.data;
+          error = r.error;
+        }
+        if (error) throw error;
+        allRows = data || [];
+        if (!allRows.length) showEmpty(el, 'مفيش مستخدمين.');
+        else render(allRows);
+      } catch (e) {
+        showError(el, 'تعذر تحميل الطلاب. راجع صلاحيات profiles.');
+        console.error(e);
+      }
+    }
+
+    async function init() {
+      const ok = await protectAdminPage();
+      if (!ok) return;
+      document.documentElement.classList.remove('admin-auth-pending');
+      initIcons?.();
+      document.getElementById('student-search')?.addEventListener('input', debounce((e) => filter(e.target.value), 200));
+      await load();
+    }
+    init();
+  </script>
+</body>
+</html>
