@@ -2,6 +2,7 @@ import { supabase } from './supabase.js';
 import { protectAdminPage } from './auth.js';
 import { escapeHtml, formatFileSize, showEmpty, showError, showToast, withLoading, initIcons, timeAgo } from './utils.js';
 import { MAX_UPLOAD_BYTES, formatBytes, uploadWithProgress, hideUploadProgress } from './upload-with-progress.js';
+import { renderMaterialsBySubject } from './admin-materials-list.js';
 
 let profile = null;
 let subjectNames = new Map();
@@ -195,6 +196,7 @@ async function init() {
   document.getElementById('solution-attach-input')?.addEventListener('change', onAttachSolution);
   try { await loadSubjects(); } catch (err) { console.error(err); showToast('تعذر تحميل قائمة المواد.', 'error'); }
   try { await load(); } catch (err) { console.error(err); showError(document.getElementById('list'), 'مش قادرين نحمّل الملفات.'); }
+  try { document.documentElement.classList.remove('admin-auth-pending'); } catch {}
 }
 
 async function loadSubjects() {
@@ -284,6 +286,7 @@ async function updateMaterial(id, payload) {
 async function load() {
   const el = document.getElementById('list');
   try {
+    try { document.documentElement.classList.remove('admin-auth-pending'); } catch {}
     let result = await supabase
       .from('materials')
       .select('id, title, description, admin_note, subject_id, material_type, file_type, file_path, file_name, file_size, solution_image_path, due_at, is_delivered, is_pinned, submission_url, created_at, is_published, publish_at, download_count')
@@ -308,7 +311,6 @@ async function load() {
     });
     materialsCache = data;
 
-    const { renderMaterialsBySubject } = await import('./admin-materials-list.js');
     renderMaterialsBySubject({
       el,
       materialsCache,
@@ -325,7 +327,8 @@ async function load() {
     });
   } catch (err) {
     console.error(err);
-    showError(el, 'مش قادرين نحمّل الملفات.');
+    try { document.documentElement.classList.remove('admin-auth-pending'); } catch {}
+    showError(el, 'مش قادرين نحمّل الملفات. حدّث الصفحة وجرب تاني.');
   }
 }
 
