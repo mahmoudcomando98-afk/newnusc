@@ -67,8 +67,6 @@ function buildOgBlock(siteUrl, pagePath) {
   ].join('\n    ');
 }
 
-/* نفرض الرابط المطلق على أي og:image/twitter:image موجود حتى لو كانت الصفحة
-   عندها og:title — ده اللي بيخلي صورة المنصة تظهر في معاينة واتساب. */
 function setMetaContent(html, names, value) {
   const escaped = names.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
   const re = new RegExp(
@@ -93,7 +91,6 @@ function injectOgPlugin() {
         return out;
       }
 
-      /* صفحة عندها OG بالفعل — نصلّح الصورة بس ونكمّل النواقص من غير لمس العنوان */
       out = setMetaContent(out, ['og:image', 'twitter:image'], OG_IMAGE_URL);
       const extras = [];
       if (!/property=["']og:url["']/i.test(out)) {
@@ -200,7 +197,6 @@ function injectChatIconPlugin() {
 }
 
 function injectDevtoolsGuardPlugin() {
-  // DISABLED: complete removal of DevTools blocking
   return {
     name: 'inject-devtools-guard',
     transformIndexHtml(html) {
@@ -315,6 +311,7 @@ export default defineConfig(({ mode }) => {
           status: resolve(import.meta.dirname, 'status.html'),
           'admin-index': resolve(import.meta.dirname, 'admin/index.html'),
           'admin-codes': resolve(import.meta.dirname, 'admin/codes.html'),
+          'admin-students': resolve(import.meta.dirname, 'admin/students.html'),
           'admin-statistics': resolve(import.meta.dirname, 'admin/statistics.html'),
           'admin-subjects': resolve(import.meta.dirname, 'admin/subjects.html'),
           'admin-materials': resolve(import.meta.dirname, 'admin/materials.html'),
