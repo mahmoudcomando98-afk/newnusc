@@ -3,29 +3,76 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <style>html.admin-auth-pending body{visibility:hidden!important}</style>
-  <script>document.documentElement.classList.add('admin-auth-pending')</script>
-  <title>روابط رفع المدرّس | NUSC</title>
-  <link rel="stylesheet" href="/assets/css/main.css?v=summary-tu-1" />
-  <link rel="stylesheet" href="/assets/css/neutral-theme.css?v=summary-tu-1" />
+  <title>روابط رفع المدرّس | لوحة التحكم</title>
+  <link rel="stylesheet" href="/assets/css/main.css?v=tl-ui-2" />
+  <link rel="stylesheet" href="/assets/css/admin.css?v=tl-ui-2" />
+  <link rel="stylesheet" href="/assets/css/neutral-theme.css?v=tl-ui-2" />
+  <style>
+    .tl-page { max-width: 820px; margin: 0 auto; }
+    .tl-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+    .tl-header h1 { margin: 0 0 4px; font-size: 1.25rem; }
+    .tl-header p { margin: 0; color: var(--text-muted, #6b645c); font-size: 0.88rem; line-height: 1.45; }
+    .tl-card {
+      background: var(--surface, #fff);
+      border: 1px solid var(--border, #e6e1da);
+      border-radius: 14px;
+      padding: 14px 14px 12px;
+      margin-bottom: 12px;
+    }
+    .tl-card-top { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; flex-wrap: wrap; }
+    .tl-card-title { margin: 0 0 4px; font-size: 1rem; font-weight: 700; }
+    .tl-card-sub { margin: 0; font-size: 0.82rem; color: var(--text-muted, #6b645c); line-height: 1.45; }
+    .tl-badges { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+    .tl-badge {
+      display: inline-flex; align-items: center;
+      padding: 2px 8px; border-radius: 999px;
+      font-size: 0.72rem; font-weight: 700;
+      background: #f0ece7; color: #6b645c;
+    }
+    .tl-badge-ok { background: rgba(34,120,60,.1); color: #1d5c2e; }
+    .tl-badge-off { background: rgba(180,40,40,.08); color: #8a3a3a; }
+    .tl-badge-warn { background: rgba(196,92,38,.12); color: #8a3d12; }
+    .tl-url {
+      width: 100%; box-sizing: border-box;
+      font-size: 0.78rem; direction: ltr; text-align: left;
+      border: 1px solid var(--border, #e6e1da); border-radius: 8px;
+      padding: 8px 10px; background: #faf9f7; margin: 6px 0 8px;
+    }
+    .tl-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tl-form-grid { display: grid; gap: 12px; }
+    @media (min-width: 640px) {
+      .tl-form-grid-2 { grid-template-columns: 1fr 1fr; }
+    }
+    .tl-types { display: flex; flex-wrap: wrap; gap: 8px 12px; }
+    .tl-types label { display: inline-flex; align-items: center; gap: 6px; font-size: 0.86rem; cursor: pointer; }
+    .tl-created {
+      border: 1px solid rgba(34,120,60,.25);
+      background: rgba(34,120,60,.06);
+      border-radius: 14px; padding: 14px; margin-bottom: 14px;
+    }
+    .tl-created h3 { margin: 0 0 6px; font-size: 0.98rem; color: #1d5c2e; }
+  </style>
 </head>
 <body>
-  <header class="app-header">
-    <div class="container">
-      <a href="/admin/index.html" class="logo"><span data-icon="chevronLeft" style="display:flex;width:22px;height:22px"></span><span>روابط رفع المدرّس</span></a>
-      <button type="button" class="btn btn-sm btn-primary" id="add-btn">+ رابط جديد</button>
-    </div>
-  </header>
-  <main class="page" style="padding-bottom:24px">
-    <div class="container page-content">
-      <p class="text-sm text-muted mb-2">اعمل رابط لمادة معيّنة وابعتُه للمدرّس. يدخل من غير تسجيل ويقدر يرفع ملفات المادة دي فقط (محاضرات، سكاشن، ملخصات، ...).</p>
+  <div id="admin-shell"></div>
+  <main class="admin-main">
+    <div class="container tl-page">
+      <div class="tl-header">
+        <div>
+          <h1>روابط رفع المدرّس</h1>
+          <p>أنشئ رابطًا لمادة محددة وابعتّه للمدرّس. يدخل عليه من غير تسجيل دخول ويرفع الملفات المسموح بها فقط.</p>
+        </div>
+        <button type="button" class="btn btn-primary" id="add-btn">+ رابط جديد</button>
+      </div>
 
       <div id="form-panel" class="card mb-3 hidden">
-        <h3 class="card-title mb-2">إنشاء رابط رفع</h3>
-        <form id="link-form">
+        <h2 class="card-title mb-2" style="font-size:1.05rem">إنشاء رابط رفع</h2>
+        <form id="link-form" class="tl-form-grid">
           <div class="form-group">
             <label class="form-label" for="subject_id">المادة *</label>
-            <select id="subject_id" class="form-select" required><option value="">— اختار المادة —</option></select>
+            <select id="subject_id" class="form-select" required>
+              <option value="">— اختار المادة —</option>
+            </select>
           </div>
           <div class="form-group">
             <label class="form-label" for="label">اسم المدرّس / ملاحظة (اختياري)</label>
@@ -33,39 +80,41 @@
           </div>
           <div class="form-group">
             <label class="form-label">الأقسام المسموح رفعها</label>
-            <div class="flex flex-wrap gap-1" style="gap:8px">
-              <label class="form-check"><input type="checkbox" name="types" value="lecture" checked /> المحاضرات</label>
-              <label class="form-check"><input type="checkbox" name="types" value="section" checked /> السكاشن</label>
-              <label class="form-check"><input type="checkbox" name="types" value="summary" checked /> ملخصات المادة</label>
-              <label class="form-check"><input type="checkbox" name="types" value="assignment" /> الواجبات</label>
-              <label class="form-check"><input type="checkbox" name="types" value="past_exam" /> امتحانات سابقة</label>
+            <div class="tl-types">
+              <label><input type="checkbox" name="types" value="lecture" checked /> المحاضرات</label>
+              <label><input type="checkbox" name="types" value="section" checked /> السكاشن</label>
+              <label><input type="checkbox" name="types" value="summary" checked /> ملخصات المادة</label>
+              <label><input type="checkbox" name="types" value="assignment" /> الواجبات</label>
+              <label><input type="checkbox" name="types" value="past_exam" /> امتحانات سابقة</label>
             </div>
           </div>
-          <div class="form-group">
-            <label class="form-label" for="expires_at">صلاحية الرابط (اختياري)</label>
-            <input type="datetime-local" id="expires_at" class="form-input" />
+          <div class="tl-form-grid tl-form-grid-2">
+            <div class="form-group">
+              <label class="form-label" for="expires_at">صلاحية الرابط (اختياري)</label>
+              <input type="datetime-local" id="expires_at" class="form-input" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="max_uses">حد أقصى لعدد الرفعات</label>
+              <input type="number" id="max_uses" class="form-input" min="1" placeholder="بدون حد" />
+            </div>
           </div>
-          <div class="form-group">
-            <label class="form-label" for="max_uses">حد أقصى لعدد الرفعات (اختياري)</label>
-            <input type="number" id="max_uses" class="form-input" min="1" placeholder="بدون حد" />
-          </div>
-          <div class="flex gap-1">
+          <div class="flex gap-1" style="gap:8px;flex-wrap:wrap">
             <button type="submit" class="btn btn-primary">إنشاء الرابط</button>
             <button type="button" class="btn btn-secondary" id="cancel-btn">إلغاء</button>
           </div>
         </form>
       </div>
 
-      <div id="created-box" class="card mb-3 hidden">
-        <h3 class="card-title mb-1">الرابط جاهز</h3>
-        <p class="text-sm text-muted mb-1">انسخ وابعت للمدرّس:</p>
-        <input type="text" id="created-url" class="form-input mb-1" readonly />
+      <div id="created-box" class="tl-created hidden">
+        <h3>الرابط جاهز للارسال</h3>
+        <p class="text-sm text-muted mb-1" style="margin:0 0 8px">انسخ وابعت للمدرّس على واتساب أو أي وسيلة:</p>
+        <input type="text" id="created-url" class="tl-url" readonly dir="ltr" />
         <button type="button" class="btn btn-sm btn-primary" id="copy-btn">نسخ الرابط</button>
       </div>
 
       <div id="list"></div>
     </div>
   </main>
-  <script type="module" src="/assets/js/admin-teacher-links.js?v=summary-1"></script>
+  <script type="module" src="/assets/js/admin-teacher-links.js?v=tl-ui-2"></script>
 </body>
 </html>

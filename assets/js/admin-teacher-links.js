@@ -5,6 +5,23 @@ import { escapeHtml, showEmpty, showError, showToast, initIcons, timeAgo } from 
 let profile = null;
 const subjectNames = new Map();
 
+const TYPE_LABELS = {
+  lecture: 'محاضرات',
+  section: 'سكاشن',
+  assignment: 'واجبات',
+  summary: 'ملخصات',
+  past_exam: 'امتحانات'
+};
+
+function statusInfo(row) {
+  if (!row.is_active) return { label: 'موقوف', cls: 'tl-badge-off' };
+  if (row.expires_at && new Date(row.expires_at) < new Date()) return { label: 'منتهي', cls: 'tl-badge-warn' };
+  if (row.max_uses != null && Number(row.use_count || 0) >= Number(row.max_uses)) {
+    return { label: 'اكتمل الحد', cls: 'tl-badge-warn' };
+  }
+  return { label: 'نشط', cls: 'tl-badge-ok' };
+}
+
 function randomToken() {
   const a = crypto.randomUUID().replace(/-/g, '');
   const b = crypto.randomUUID().replace(/-/g, '');
@@ -44,14 +61,15 @@ async function init() {
 }
 
 async function loadSubjects() {
-  const { data, error } = await supabase.from('subjects').select('id, name').order('name');
+  const { data, error } = await supabase.from('subjects').select('id, name, is_active, is_published').order('name');
   if (error) throw error;
   const select = document.getElementById('subject_id');
   (data || []).forEach((s) => {
     subjectNames.set(s.id, s.name);
     const opt = document.createElement('option');
     opt.value = s.id;
-    opt.textContent = s.name;
+    const hidden = s.is_active === false || s.is_published === false;
+    opt.textContent = hidden ? `${s.name} (مخفية)` : s.name;
     select.appendChild(opt);
   });
 }
@@ -72,23 +90,30 @@ async function loadLinks() {
     el.innerHTML = data
       .map((row) => {
         const url = linkUrl(row.token);
-        const status = !row.is_active
-          ? 'موقوف'
-          : row.expires_at && new Date(row.expires_at) < new Date()
-            ? 'منتهي'
-            : 'نشط';
-        return `<article class="card mb-2">
-          <div class="flex justify-between items-start flex-wrap gap-1">
+        const st = statusInfo(row);
+        const types = Array.isArray(row.allowed_types) ? row.allowed_types : [];
+        const typeBadges = types
+          .map((t) => `<span class="tl-badge">${escapeHtml(TYPE_LABELS[t] || t)}</span>`)
+          .join('');
+        const uses = `استخدام ${row.use_count || 0}${row.max_uses != null ? ' / ' + row.max_uses : ''}`;
+        const when = escapeHtml(timeAgo(row.created_at) || '');
+        return `<article class="tl-card">
+          <div class="tl-card-top">
             <div style="min-width:0;flex:1">
-              <h3 class="card-title">${escapeHtml(subjectNames.get(row.subject_id) || 'مادة')}</h3>
-              <p class="text-sm text-muted">${row.label ? escapeHtml(row.label) + ' · ' : ''}${status} · استخدام ${row.use_count || 0}${row.max_uses ? ' / ' + row.max_uses : ''}</p>
-              <p class="text-sm text-muted">${escapeHtml(timeAgo(row.created_at))}</p>
-              <input class="form-input mt-1" style="font-size:0.78rem" readonly value="${escapeHtml(url)}" />
-            </div>
-            <div class="flex gap-1 flex-wrap">
-              <button type="button" class="btn btn-sm btn-outline" data-copy="${escapeHtml(url)}">نسخ</button>
-              ${row.is_active ? `<button type="button" class="btn btn-sm btn-outline" data-disable="${row.id}">إيقاف</button>` : ''}
-              <button type="button" class="btn btn-sm btn-danger" data-delete="${row.id}">حذف</button>
+              <h3 class="tl-card-title">${escapeHtml(subjectNames.get(row.subject_id) || 'مادة')}</h3>
+              <p class="tl-card-sub">${row.label ? escapeHtml(row.label) + ' · ' : ''}${uses}${when ? ' · ' + when : ''}</p>
+              <div class="tl-badges">
+                <span class="tl-badge ${st.cls}">${st.label}</span>
+                ${typeBadges}
+              </div>
+              <input class="tl-url" readonly dir="ltr" value="${escapeHtml(url)}" />
+              <div class="tl-actions">
+                <button type="button" class="btn btn-sm btn-primary" data-copy="${escapeHtml(url)}">نسخ الرابط</button>
+                ${row.is_active
+                  ? `<button type="button" class="btn btn-sm btn-outline" data-disable="${row.id}">إيقاف</button>`
+                  : `<button type="button" class="btn btn-sm btn-outline" data-enable="${row.id}">تفعيل</button>`}
+                <button type="button" class="btn btn-sm btn-danger" data-delete="${row.id}">حذف</button>
+              </div>
             </div>
           </div>
         </article>`;
@@ -114,6 +139,19 @@ async function loadLinks() {
         if (error) showToast(error.message, 'error');
         else {
           showToast('الرابط اتوقف.', 'success');
+          await loadLinks();
+        }
+      });
+    });
+    el.querySelectorAll('[data-enable]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const { error } = await supabase
+          .from('teacher_upload_links')
+          .update({ is_active: true })
+          .eq('id', btn.dataset.enable);
+        if (error) showToast(error.message, 'error');
+        else {
+          showToast('الرابط اتفعّل.', 'success');
           await loadLinks();
         }
       });
