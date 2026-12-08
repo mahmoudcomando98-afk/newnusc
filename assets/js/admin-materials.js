@@ -7,6 +7,7 @@ let profile = null;
 let subjectNames = new Map();
 let attachTargetId = null;
 let materialsCache = [];
+let selectedSubjectId = null;
 let editingId = null;
 let editingOriginal = null;
 
@@ -197,14 +198,20 @@ async function init() {
 }
 
 async function loadSubjects() {
-  const { data, error } = await supabase.from('subjects').select('id, name').order('name');
-  if (error) throw error;
+  let result = await supabase.from('subjects').select('id, name, code').order('name');
+  if (result.error) {
+    result = await supabase.from('subjects').select('id, name').order('name');
+  }
+  if (result.error) throw result.error;
   const select = document.getElementById('subject_id');
-  (data || []).forEach((subject) => {
+  select.innerHTML = '<option value="">— اختار المادة —</option>';
+  subjectNames.clear();
+  (result.data || []).forEach((subject) => {
+    const label = subject.code ? `${subject.name} (${subject.code})` : subject.name;
     subjectNames.set(subject.id, subject.name);
     const option = document.createElement('option');
     option.value = subject.id;
-    option.textContent = subject.name;
+    option.textContent = label;
     select.appendChild(option);
   });
 }
@@ -281,14 +288,14 @@ async function load() {
       .from('materials')
       .select('id, title, description, admin_note, subject_id, material_type, file_type, file_path, file_name, file_size, solution_image_path, due_at, is_delivered, is_pinned, submission_url, created_at, is_published, publish_at, download_count')
       .order('created_at', { ascending: false })
-      .limit(100);
+      .limit(500);
 
     if (result.error && /description|file_name|due_at|is_delivered|admin_note|is_pinned|submission_url|publish_at|download_count/i.test(String(result.error.message || ''))) {
       result = await supabase
         .from('materials')
         .select('id, title, subject_id, material_type, file_type, file_path, file_size, solution_image_path, created_at, is_published')
         .order('created_at', { ascending: false })
-        .limit(100);
+        .limit(500);
     }
     if (result.error) throw result.error;
 
@@ -300,155 +307,21 @@ async function load() {
       return new Date(b.created_at || 0) - new Date(a.created_at || 0);
     });
     materialsCache = data;
-    if (!data.length) {
-      showEmpty(el, 'لسه مفيش ملفات مرفوعة. اضغط «رفع ملف» عشان تبدأ.');
-      return;
-    }
 
-    el.innerHTML = data
-      .map((item) => {
-        const label = typeLabels[item.material_type] || 'المحاضرات';
-        const isAssignment = item.material_type === 'assignment';
-        const hasSolution = !!item.solution_image_path;
-        const hasSubmitLink = !!item.submission_url;
-        let statusBadge = '<span class="badge badge-success">منشور</span>';
-        if (item.is_published === false) statusBadge = '<span class="badge badge-warning">مسودة</span>';
-        else if (item.publish_at && new Date(item.publish_at).getTime() > Date.now()) {
-          statusBadge =
-            '<span class="badge badge-primary">مجدول: ' +
-            escapeHtml(new Date(item.publish_at).toLocaleString('ar-EG', { dateStyle: 'short', timeStyle: 'short' })) +
-            '</span>';
-        }
-        return `<article class="card mb-2">
-          <div class="flex justify-between items-center flex-wrap gap-1">
-            <div>
-              <h3 class="card-title">${item.is_pinned ? '<span data-icon="pin" class="pin-icon"></span>' : ''}${escapeHtml(item.title)}</h3>
-              <p class="text-sm text-muted">${escapeHtml(subjectNames.get(item.subject_id) || 'مادة غير محددة')} · ${label}</p>
-              <p class="text-sm text-muted">${escapeHtml(item.file_type || 'ملف')} ${item.file_size ? '· ' + escapeHtml(formatFileSize(item.file_size)) : ''} · ${escapeHtml(timeAgo(item.created_at))}</p>
-              <p class="text-sm mt-1">${statusBadge}</p>
-              ${isAssignment ? (
-                item.is_delivered
-                  ? `<p class="text-sm mt-1"><span class="badge badge-success">تم التسليم</span></p>`
-                  : item.due_at
-                    ? `<p class="text-sm mt-1"><strong>آخر موعد للتسليم:</strong> ${escapeHtml(new Date(item.due_at).toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' }))}</p>`
-                    : `<p class="text-sm mt-1 text-muted">مفيش موعد تسليم محدد</p>`
-              ) : ''}
-              ${item.admin_note ? `<p class="text-sm mt-1"><span class="badge badge-warning">${escapeHtml(item.admin_note)}</span></p>` : ''}
-              ${hasSolution ? '<p class="text-sm mt-1"><span class="badge badge-success">فيه صورة حل</span></p>' : ''}
-              ${hasSubmitLink ? '<p class="text-sm mt-1"><span class="badge badge-primary">فيه رابط تسليم</span></p>' : ''}
-              ${item.download_count ? `<p class="text-sm mt-1 text-muted">تنزيلات: ${escapeHtml(String(item.download_count))}</p>` : ''}
-            </div>
-            <div class="flex gap-1 flex-wrap">
-              ${isAssignment ? (item.is_delivered
-                ? `<button type="button" class="btn btn-sm btn-outline" data-toggle-delivered="${item.id}" data-delivered="1">إلغاء تم التسليم</button>`
-                : `<button type="button" class="btn btn-sm btn-primary" data-toggle-delivered="${item.id}" data-delivered="0">تم التسليم</button>`) : ''}
-              ${isAssignment ? `<button type="button" class="btn btn-sm btn-outline" data-edit-due="${item.id}">تعديل الموعد</button>` : ''}
-              <button type="button" class="btn btn-sm btn-outline" data-pin="${item.id}" data-pinned="${item.is_pinned ? '1' : '0'}">${item.is_pinned ? 'إلغاء التثبيت' : 'تثبيت'}</button>
-              <button type="button" class="btn btn-sm btn-outline" data-edit="${item.id}">تعديل</button>
-              ${isAssignment && !hasSolution ? `<button type="button" class="btn btn-sm btn-outline" data-attach-solution="${item.id}">صورة الحل</button>` : ''}
-              <button type="button" class="btn btn-sm btn-danger" data-delete="${item.id}">حذف</button>
-            </div>
-          </div>
-        </article>`;
-      })
-      .join('');
-
-    el.querySelectorAll('[data-pin]').forEach((button) => {
-      button.addEventListener('click', async () => {
-        const id = button.dataset.pin;
-        const currently = button.dataset.pinned === '1';
-        const next = !currently;
-        button.disabled = true;
-        try {
-          const { error } = await supabase.from('materials').update({ is_pinned: next }).eq('id', id);
-          if (error) {
-            if (isMissingMaterialColumn(error, 'is_pinned')) {
-              showToast('نفّذ SQL: ALTER TABLE materials ADD COLUMN is_pinned BOOLEAN DEFAULT false;', 'error');
-            } else showToast(error.message || 'تعذر تحديث التثبيت.', 'error');
-            return;
-          }
-          showToast(next ? 'الملف اتثبّت فوق.' : 'اتشال التثبيت.', 'success');
-          await load();
-        } catch (err) {
-          console.error(err);
-          showToast('تعذر تحديث التثبيت.', 'error');
-        } finally {
-          button.disabled = false;
-        }
-      });
-    });
-
-    el.querySelectorAll('[data-edit]').forEach((button) => {
-      button.addEventListener('click', () => {
-        const item = materialsCache.find((entry) => String(entry.id) === String(button.dataset.edit));
-        if (item) openEditForm(item);
-      });
-    });
-
-    el.querySelectorAll('[data-toggle-delivered]').forEach((button) => {
-      button.addEventListener('click', async () => {
-        const id = button.dataset.toggleDelivered;
-        const currently = button.dataset.delivered === '1';
-        const next = !currently;
-        button.disabled = true;
-        try {
-          const { error } = await supabase.from('materials').update({ is_delivered: next }).eq('id', id);
-          if (error) {
-            if (isMissingMaterialColumn(error, 'is_delivered')) showToast('لازم تضيف عمود is_delivered في Supabase.', 'error');
-            else showToast(error.message || 'تعذر تحديث الحالة.', 'error');
-            return;
-          }
-          showToast(next ? 'اتعلّم: تم التسليم.' : 'اتشالت حالة تم التسليم.', 'success');
-          await load();
-        } catch (err) {
-          console.error(err);
-          showToast('تعذر تحديث الحالة.', 'error');
-        } finally {
-          button.disabled = false;
-        }
-      });
-    });
-
-    el.querySelectorAll('[data-edit-due]').forEach((button) => {
-      button.addEventListener('click', () => {
-        const item = materialsCache.find((entry) => String(entry.id) === String(button.dataset.editDue));
-        if (item) openEditForm(item);
-      });
-    });
-
-    el.querySelectorAll('[data-attach-solution]').forEach((button) => {
-      button.addEventListener('click', () => {
-        attachTargetId = button.dataset.attachSolution;
+    const { renderMaterialsBySubject } = await import('./admin-materials-list.js');
+    renderMaterialsBySubject({
+      el,
+      materialsCache,
+      subjectNames,
+      selectedSubjectId,
+      setSelectedSubjectId: (id) => { selectedSubjectId = id; },
+      reload: load,
+      openEditForm,
+      onAttachSolutionRequest: (id) => {
+        attachTargetId = id;
         document.getElementById('solution-attach-input').value = '';
         document.getElementById('solution-attach-input').click();
-      });
-    });
-
-    el.querySelectorAll('[data-delete]').forEach((button) => {
-      button.addEventListener('click', async () => {
-        const id = button.dataset.delete;
-        if (!confirm('حذف الملف؟')) return;
-        button.disabled = true;
-        try {
-          const item = materialsCache.find((entry) => String(entry.id) === String(id));
-          const { error } = await supabase.from('materials').delete().eq('id', id);
-          if (error) {
-            showToast(error.message || 'تعذر الحذف.', 'error');
-            return;
-          }
-          const paths = [];
-          if (item?.file_path) paths.push(item.file_path);
-          if (item?.solution_image_path) paths.push(item.solution_image_path);
-          if (paths.length) await supabase.storage.from('materials').remove(paths).catch(() => {});
-          showToast('تم حذف الملف.', 'success');
-          await load();
-        } catch (err) {
-          console.error(err);
-          showToast('تعذر الحذف.', 'error');
-        } finally {
-          button.disabled = false;
-        }
-      });
+      }
     });
   } catch (err) {
     console.error(err);
@@ -459,25 +332,26 @@ async function load() {
 async function onAttachSolution(e) {
   const file = e.target.files?.[0];
   if (!file || !attachTargetId) return;
-  if (!/^image\/(jpeg|png|webp)$/i.test(file.type) && !/\.(jpe?g|png|webp)$/i.test(file.name)) {
-    showToast('صورة الحل لازم تكون JPG أو PNG أو WebP.', 'error');
-    return;
-  }
   try {
+    if (!file.type.startsWith('image/')) {
+      showToast('ارفع صورة للحل (jpg / png / webp).', 'error');
+      return;
+    }
     const path = await uploadSolutionImage(file);
-    const { error } = await supabase.from('materials').update({ solution_image_path: path }).eq('id', attachTargetId);
+    const { error } = await updateMaterial(attachTargetId, { solution_image_path: path });
     if (error) {
-      await supabase.storage.from('materials').remove([path]).catch(() => {});
-      showToast(error.message || 'تعذر ربط صورة الحل.', 'error');
+      showToast(error.message || 'تعذر حفظ صورة الحل.', 'error');
       return;
     }
     showToast('تم رفع صورة الحل.', 'success');
     await load();
   } catch (err) {
-    showToast(err.message || 'تعذر رفع صورة الحل.', 'error');
+    console.error(err);
+    showToast(err?.message || 'تعذر رفع صورة الحل.', 'error');
   } finally {
     attachTargetId = null;
     hideUploadProgress();
+    e.target.value = '';
   }
 }
 
@@ -485,132 +359,99 @@ async function save(event) {
   event.preventDefault();
   const title = document.getElementById('title').value.trim();
   const subjectId = document.getElementById('subject_id').value;
-  const materialType = document.getElementById('material_type').value;
+  const materialType = document.getElementById('material_type').value || 'lecture';
   const description = document.getElementById('description').value.trim() || null;
   const adminNote = document.getElementById('admin_note')?.value.trim() || null;
+  const dueRaw = document.getElementById('due_at').value;
+  const dueAt = dueRaw ? new Date(dueRaw).toISOString() : null;
+  const submissionUrl = normalizeSubmissionUrl(document.getElementById('submission_url')?.value);
+  const { is_published, publish_at } = readPublishState();
   const file = document.getElementById('file').files?.[0];
   const solutionFile = document.getElementById('solution_image').files?.[0];
-  const dueAtValue = document.getElementById('due_at').value;
-  const dueAt = materialType === 'assignment' && dueAtValue ? new Date(dueAtValue).toISOString() : null;
-  const isDelivered = materialType === 'assignment' && isDeliveredFlag();
-  const pub = readPublishState();
-  let submissionUrl = null;
-  if (materialType === 'assignment') {
-    const raw = document.getElementById('submission_url')?.value || '';
-    if (raw.trim()) {
-      submissionUrl = normalizeSubmissionUrl(raw);
-      if (!submissionUrl) {
-        showToast('رابط التسليم مش صحيح. لازم يبدأ بـ https://', 'error');
-        return;
-      }
-    }
-  }
+  const isAssignment = materialType === 'assignment';
 
   if (!title) { showToast('اكتب اسم الملف.', 'error'); return; }
   if (!subjectId) { showToast('اختار المادة الأول.', 'error'); return; }
 
-  const allowed = /\.(pdf|doc|docx|ppt|pptx|zip|rar|jpg|jpeg|png|webp|xls|xlsx)$/i;
-  if (file && !allowed.test(file.name)) {
-    showToast('نوع الملف ده مش مدعوم.', 'error');
-    return;
-  }
-  if (!editingId && !file) {
-    showToast('اختار الملف اللي هترفعه.', 'error');
-    return;
-  }
-  if (solutionFile && !/^image\/(jpeg|png|webp)$/i.test(solutionFile.type) && !/\.(jpe?g|png|webp)$/i.test(solutionFile.name)) {
-    showToast('صورة الحل لازم تكون JPG أو PNG أو WebP.', 'error');
-    return;
-  }
-  if (file && file.size > MAX_UPLOAD_BYTES) {
-    showToast('الملف كبير أوي (' + formatBytes(file.size) + '). الحد الأقصى ' + formatBytes(MAX_UPLOAD_BYTES) + '.', 'error');
-    return;
-  }
-  if (solutionFile && solutionFile.size > MAX_UPLOAD_BYTES) {
-    showToast('صورة الحل كبيرة أوي. الحد الأقصى ' + formatBytes(MAX_UPLOAD_BYTES) + '.', 'error');
-    return;
-  }
+  const submitBtn = document.getElementById('submit-btn');
+  submitBtn.disabled = true;
 
-  await withLoading(event.target.querySelector('[type=submit]'), async () => {
-    try {
-      if (editingId) {
-        const payload = {
-          title,
-          description,
-          admin_note: adminNote,
-          subject_id: subjectId,
-          material_type: materialType,
-          due_at: dueAt,
-          is_delivered: isDelivered,
-          submission_url: submissionUrl,
-          is_published: pub.is_published,
-          publish_at: pub.publish_at
-        };
+  try {
+    if (editingId) {
+      const payload = {
+        title,
+        subject_id: subjectId,
+        material_type: materialType,
+        description,
+        admin_note: adminNote,
+        due_at: isAssignment ? dueAt : null,
+        is_delivered: isAssignment ? isDeliveredFlag() : false,
+        submission_url: isAssignment ? submissionUrl : null,
+        is_published,
+        publish_at
+      };
 
-        let newPath = null;
-        let newSolutionPath = null;
-        const oldPath = editingOriginal?.file_path || null;
-        const oldSolution = editingOriginal?.solution_image_path || null;
-
-        if (file) {
-          const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-          newPath = `${profile.id}/${Date.now()}_${safeName}`;
-          try {
-            await uploadWithProgress(newPath, file, 'رفع الملف');
-          } catch (uploadError) {
-            showToast(uploadError?.message || 'تعذر رفع الملف.', 'error');
-            return;
-          }
-          payload.file_path = newPath;
-          payload.file_name = file.name;
-          payload.file_type = file.type || file.name.split('.').pop().toLowerCase();
-          payload.file_size = file.size;
-        }
-
-        if (solutionFile) {
-          try {
-            newSolutionPath = await uploadSolutionImage(solutionFile);
-            payload.solution_image_path = newSolutionPath;
-          } catch (err) {
-            if (newPath) await supabase.storage.from('materials').remove([newPath]).catch(() => {});
-            showToast(err.message || 'تعذر رفع صورة الحل.', 'error');
-            return;
-          }
-        }
-
-        const { error } = await updateMaterial(editingId, payload);
-        if (error) {
-          const cleanup = [];
-          if (newPath) cleanup.push(newPath);
-          if (newSolutionPath) cleanup.push(newSolutionPath);
-          if (cleanup.length) await supabase.storage.from('materials').remove(cleanup).catch(() => {});
-          showToast(error.message || 'تعذر حفظ التعديلات.', 'error');
+      if (file) {
+        if (file.size > MAX_UPLOAD_BYTES) {
+          showToast('الملف أكبر من الحد المسموح.', 'error');
           return;
         }
-
-        const toRemove = [];
-        if (newPath && oldPath && oldPath !== newPath) toRemove.push(oldPath);
-        if (newSolutionPath && oldSolution && oldSolution !== newSolutionPath) toRemove.push(oldSolution);
-        if (toRemove.length) await supabase.storage.from('materials').remove(toRemove).catch(() => {});
-
-        showToast('تم حفظ التعديلات.', 'success');
-        if (materialType === 'assignment' && pub.is_published) {
-          await notifyAssignmentSafe({
-            subjectId,
-            subjectName: subjectNames.get(subjectId) || '',
-            hasSolution: !!(newSolutionPath || editingOriginal?.solution_image_path),
-            dueAt,
-            isNew: false
-          });
+        const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+        const newPath = `${subjectId}/${Date.now()}_${safeName}`;
+        try {
+          await uploadWithProgress(newPath, file, 'رفع الملف');
+        } catch (uploadError) {
+          showToast(uploadError?.message || 'تعذر رفع الملف.', 'error');
+          return;
         }
-        document.getElementById('form-panel').classList.add('hidden');
-        resetFormMode();
-        await load();
+        payload.file_path = newPath;
+        payload.file_name = file.name;
+        payload.file_type = file.type || file.name.split('.').pop().toLowerCase();
+        payload.file_size = file.size;
+      }
+
+      if (solutionFile) {
+        let newSolutionPath;
+        try {
+          newSolutionPath = await uploadSolutionImage(solutionFile);
+          payload.solution_image_path = newSolutionPath;
+        } catch (solErr) {
+          showToast(solErr?.message || 'تعذر رفع صورة الحل.', 'error');
+          return;
+        }
+      }
+
+      const { error } = await updateMaterial(editingId, payload);
+      if (error) {
+        showToast(error.message || 'تعذر حفظ التعديلات.', 'error');
         return;
       }
 
+      if (isAssignment) {
+        await notifyAssignmentSafe({
+          title,
+          subjectId,
+          subjectName: subjectNames.get(subjectId) || '',
+          dueAt: payload.due_at,
+          hasSolution: !!(payload.solution_image_path || editingOriginal?.solution_image_path)
+        });
+      }
+
+      showToast('تم حفظ التعديلات.', 'success');
+      document.getElementById('form-panel').classList.add('hidden');
+      resetFormMode();
+      await load();
+    } else {
+      if (!file) {
+        showToast('اختار ملف للرفع.', 'error');
+        return;
+      }
+      if (file.size > MAX_UPLOAD_BYTES) {
+        showToast('الملف أكبر من الحد المسموح.', 'error');
+        return;
+      }
       const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-      const path = `${profile.id}/${Date.now()}_${safeName}`;
+      const path = `${subjectId}/${Date.now()}_${safeName}`;
       try {
         await uploadWithProgress(path, file, 'رفع الملف');
       } catch (uploadError) {
@@ -623,64 +464,58 @@ async function save(event) {
         try {
           solutionPath = await uploadSolutionImage(solutionFile);
         } catch (solErr) {
-          await supabase.storage.from('materials').remove([path]);
-          showToast(solErr.message || 'فشل رفع صورة الحل.', 'error');
+          showToast(solErr?.message || 'تعذر رفع صورة الحل.', 'error');
           return;
         }
       }
 
       const payload = {
         title,
-        description,
-        admin_note: adminNote,
         subject_id: subjectId,
         material_type: materialType,
+        description,
+        admin_note: adminNote,
         file_path: path,
         file_name: file.name,
         file_type: file.type || file.name.split('.').pop().toLowerCase(),
         file_size: file.size,
         solution_image_path: solutionPath,
-        due_at: dueAt,
-        is_delivered: isDelivered,
-        submission_url: submissionUrl,
-        is_published: pub.is_published,
-        publish_at: pub.publish_at,
-        created_by: profile?.id
+        due_at: isAssignment ? dueAt : null,
+        is_delivered: false,
+        submission_url: isAssignment ? submissionUrl : null,
+        is_published,
+        publish_at,
+        created_by: profile?.id || null
       };
 
       const { error } = await insertMaterial(payload);
       if (error) {
-        const cleanup = [path];
-        if (solutionPath) cleanup.push(solutionPath);
-        await supabase.storage.from('materials').remove(cleanup).catch(() => {});
         showToast(error.message || 'تعذر حفظ الملف.', 'error');
         return;
       }
 
-      showToast(
-        !pub.is_published
-          ? 'الملف اترفَع كمسودة.'
-          : pub.publish_at && new Date(pub.publish_at).getTime() > Date.now()
-            ? 'الملف اترفَع وهيظهر في الوقت المحدد.'
-            : 'تم رفع الملف بنجاح.',
-        'success'
-      );
-      if (materialType === 'assignment' && pub.is_published) {
+      if (isAssignment) {
         await notifyAssignmentSafe({
+          title,
           subjectId,
           subjectName: subjectNames.get(subjectId) || '',
-          hasSolution: !!solutionPath,
-          dueAt,
-          isNew: true
+          dueAt: payload.due_at,
+          hasSolution: !!solutionPath
         });
       }
+
+      showToast('تم رفع الملف.', 'success');
       document.getElementById('form-panel').classList.add('hidden');
       resetFormMode();
       await load();
-    } finally {
-      hideUploadProgress();
     }
-  });
+  } catch (err) {
+    console.error(err);
+    showToast(err?.message || 'حصل خطأ أثناء الحفظ.', 'error');
+  } finally {
+    hideUploadProgress();
+    submitBtn.disabled = false;
+  }
 }
 
 init().catch((error) => {
