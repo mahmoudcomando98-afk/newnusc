@@ -4,9 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>تسجيل الدخول | COMANDO</title>
-  <link rel="stylesheet" href="/assets/css/main.css?v=login-code-2" />
-  <link rel="stylesheet" href="/assets/css/auth.css?v=login-code-2" />
-  <link rel="stylesheet" href="/assets/css/neutral-theme.css?v=login-code-2" />
+  <link rel="stylesheet" href="/assets/css/main.css?v=login-welcome-1" />
+  <link rel="stylesheet" href="/assets/css/auth.css?v=login-welcome-1" />
+  <link rel="stylesheet" href="/assets/css/neutral-theme.css?v=login-welcome-1" />
   <style>
     .auth-error-rich {
       display: flex;
@@ -59,6 +59,33 @@
       color: var(--text-muted, #666);
     }
     .request-code-steps li { margin-bottom: 6px; }
+
+    .auth-status-loading {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(196, 92, 38, 0.08);
+      border: 1px solid rgba(196, 92, 38, 0.22);
+      color: #8a3d12;
+      font-size: 0.9rem;
+      line-height: 1.45;
+    }
+    .auth-status-loading strong { font-weight: 700; }
+    .auth-status-success {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(34, 120, 60, 0.08);
+      border: 1px solid rgba(34, 120, 60, 0.22);
+      color: #1d5c2e;
+      font-size: 0.9rem;
+      line-height: 1.45;
+    }
+    .auth-status-success strong { font-weight: 700; }
   </style>
 </head>
 <body>

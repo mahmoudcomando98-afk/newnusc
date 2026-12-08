@@ -139,6 +139,12 @@ export async function loginWithCode(code) {
     token_hash
   });
   if (verifyError) throw new Error(getErrorMessage(verifyError, 'تعذر تأكيد الجلسة.'));
+
+  // نمرّر الاسم من رد الخادم لرسالة الترحيب
+  const fullName = String(data?.full_name || '').trim();
+  if (fullName && verifyData && typeof verifyData === 'object') {
+    verifyData.full_name = fullName;
+  }
   return verifyData;
 }
 
@@ -214,6 +220,21 @@ export function initLoginPage() {
   const requestPanel = document.getElementById('request-code-panel');
   const closeRequestBtn = document.getElementById('close-request-panel');
 
+  function escapeText(s) {
+    return String(s || '').replace(/[<>&"']/g, (c) => ({
+      '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;'
+    })[c] || c);
+  }
+
+  function setStatus(kind, html) {
+    if (!errorBox) return;
+    errorBox.classList.remove('auth-error-rich', 'auth-status-loading', 'auth-status-success');
+    if (kind === 'error') errorBox.classList.add('auth-error-rich');
+    if (kind === 'loading') errorBox.classList.add('auth-status-loading');
+    if (kind === 'success') errorBox.classList.add('auth-status-success');
+    errorBox.innerHTML = html || '';
+  }
+
   function showRequestPanel(open) {
     if (!requestPanel) return;
     requestPanel.hidden = !open;
@@ -234,45 +255,55 @@ export function initLoginPage() {
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (errorBox) {
-      errorBox.textContent = '';
-      errorBox.innerHTML = '';
-      errorBox.classList.remove('auth-error-rich');
-    }
+    setStatus(null, '');
     const rawCode = (codeInput?.value || '').trim();
     if (!rawCode) {
-      if (errorBox) {
-        errorBox.classList.add('auth-error-rich');
-        errorBox.innerHTML = '<strong>اكتب الكود الجامعي.</strong>';
-      } else {
-        showToast('اكتب الكود الجامعي.', 'error');
-      }
+      setStatus('error', '<strong>اكتب الكود الجامعي.</strong>');
+      if (!errorBox) showToast('اكتب الكود الجامعي.', 'error');
       codeInput?.focus();
       return;
     }
+
+    setStatus('loading', '<strong>جاري التسجيل...</strong><span>ثواني ونكمّل.</span>');
 
     try {
       await withLoading(submitBtn, async () => {
         const data = await loginWithCode(rawCode);
         const uid = data?.user?.id || data?.session?.user?.id;
         if (uid && (await checkBannedAndGo(uid))) return;
+
+        let name = String(data?.full_name || '').trim();
+        if (!name && uid) {
+          try {
+            const p = await getProfile(uid);
+            name = String(p?.full_name || p?.name || '').trim();
+          } catch { /* ignore */ }
+        }
+        if (!name) {
+          try {
+            name = String(data?.user?.user_metadata?.full_name || data?.session?.user?.user_metadata?.full_name || '').trim();
+          } catch { /* ignore */ }
+        }
+        if (!name) name = 'طالب';
+
+        setStatus(
+          'success',
+          `<strong>أهلاً بك يا ${escapeText(name)}</strong><span>جارٍ تحويلك للمنصة...</span>`
+        );
+        await new Promise((r) => setTimeout(r, 900));
         window.location.replace(resolveNextPath());
       });
     } catch (err) {
       const msg = err?.message || 'تعذر تسجيل الدخول.';
-      if (errorBox) {
-        errorBox.classList.add('auth-error-rich');
-        if (isInvalidCodeMessage(msg)) {
-          errorBox.innerHTML = `
-            <strong>الكود غير صحيح</strong>
-            <span>تأكد من الكود وحاول مرة أخرى.</span>
-          `;
-        } else {
-          errorBox.innerHTML = `<strong>${String(msg).replace(/[<>&]/g, '')}</strong>`;
-        }
+      if (isInvalidCodeMessage(msg)) {
+        setStatus(
+          'error',
+          `<strong>الكود غير صحيح</strong><span>تأكد من الكود وحاول مرة أخرى.</span>`
+        );
       } else {
-        showToast(msg, 'error');
+        setStatus('error', `<strong>${escapeText(msg)}</strong>`);
       }
+      if (!errorBox) showToast(msg, 'error');
     }
   });
 }
