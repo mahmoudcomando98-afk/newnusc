@@ -129,18 +129,14 @@ export async function loginWithCode(code) {
   }
 
   const token_hash = data?.token_hash || data?.hashed_token || null;
-  const email = data?.email || null;
   if (!token_hash) {
     throw new Error('رد غير مكتمل من خادم الدخول. انشر دالة code-login المحدّثة على Supabase.');
   }
-  if (!email) {
-    throw new Error('رد غير مكتمل من خادم الدخول. انشر دالة code-login المحدّثة على Supabase.');
-  }
 
+  // عند استخدام token_hash: type + token_hash فقط (بدون email)
   const { data: verifyData, error: verifyError } = await supabase.auth.verifyOtp({
     type: 'magiclink',
-    token_hash,
-    email
+    token_hash
   });
   if (verifyError) throw new Error(getErrorMessage(verifyError, 'تعذر تأكيد الجلسة.'));
   return verifyData;
