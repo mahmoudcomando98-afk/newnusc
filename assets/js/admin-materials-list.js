@@ -1,21 +1,35 @@
 /**
- * عرض محتوى المواد منظم حسب المادة (قائمة مواد → محتويات المادة)
+ * محتوى المواد: قائمة مواد → داخل المادة تبويبات (محاضرات/سكاشن/...)
+ * تصميم مناسب للموبايل
  */
 import { supabase } from './supabase.js';
-import { escapeHtml, showEmpty, showError, showToast, initIcons } from './utils.js';
+import { escapeHtml, showEmpty, showToast, initIcons } from './utils.js';
 
 const typeLabels = {
   lecture: 'المحاضرات',
   section: 'السكاشن',
   assignment: 'الواجبات',
   past_exam: 'امتحانات سابقة',
-  summary: 'ملخصات المادة',
+  summary: 'ملخصات',
   notes: 'المحاضرات',
   exam: 'المحاضرات',
-  other: 'المحاضرات',
+  other: 'أخرى',
   pdf: 'المحاضرات',
   slides: 'المحاضرات'
 };
+
+/** أنواع التبويبات الثابتة بالترتيب */
+const TAB_TYPES = [
+  { key: 'all', label: 'الكل' },
+  { key: 'lecture', label: 'محاضرات', match: ['lecture', 'notes', 'exam', 'pdf', 'slides'] },
+  { key: 'section', label: 'سكاشن', match: ['section'] },
+  { key: 'assignment', label: 'واجبات', match: ['assignment'] },
+  { key: 'summary', label: 'ملخصات', match: ['summary'] },
+  { key: 'past_exam', label: 'امتحانات', match: ['past_exam'] }
+];
+
+/** تبويب النوع الحالي لكل مادة مفتوحة */
+const activeTypeBySubject = new Map();
 
 function isMissingMaterialColumn(error, column) {
   const text = `${error?.message || ''} ${error?.details || ''}`.toLowerCase();
@@ -27,21 +41,27 @@ function isMissingMaterialColumn(error, column) {
   );
 }
 
+function normalizeType(t) {
+  return String(t || 'other').toLowerCase();
+}
+
+function matchesTab(item, tabKey) {
+  if (tabKey === 'all') return true;
+  const tab = TAB_TYPES.find((t) => t.key === tabKey);
+  if (!tab || !tab.match) return normalizeType(item.material_type) === tabKey;
+  return tab.match.includes(normalizeType(item.material_type));
+}
+
+function countForTab(items, tabKey) {
+  return items.filter((item) => matchesTab(item, tabKey)).length;
+}
+
 export function renderMaterialsBySubject(ctx) {
-  const {
-    el,
-    materialsCache,
-    subjectNames,
-    selectedSubjectId,
-    setSelectedSubjectId,
-    reload,
-    openEditForm,
-    onAttachSolutionRequest
-  } = ctx;
+  const { materialsCache, setSelectedSubjectId, selectedSubjectId } = ctx;
 
   if (!materialsCache.length) {
     setSelectedSubjectId(null);
-    showEmpty(el, 'لسه مفيش ملفات مرفوعة. اضغط «رفع ملف» عشان تبدأ.');
+    showEmpty(ctx.el, 'لسه مفيش ملفات مرفوعة. اضغط «رفع ملف» عشان تبدأ.');
     return;
   }
 
@@ -79,8 +99,8 @@ function renderSubjectsOverview(ctx) {
   }
 
   el.innerHTML = `
-    <p class="text-sm text-muted mb-2">اختار المادة عشان تشوف محتواها منظم.</p>
-    <div class="flex flex-col gap-2">
+    <p class="am-hint">اختار المادة عشان تشوف محتواها.</p>
+    <div class="am-subject-list">
       ${ordered
         .map((id) => {
           const items = groups.get(id) || [];
@@ -89,14 +109,20 @@ function renderSubjectsOverview(ctx) {
               ? 'بدون مادة محددة'
               : subjectNames.get(id) || 'مادة غير معروفة';
           const count = items.length;
+          const lectures = countForTab(items, 'lecture');
+          const sections = countForTab(items, 'section');
+          const assignments = countForTab(items, 'assignment');
           return `
-        <button type="button" class="card text-right" data-open-subject="${escapeHtml(String(id))}" style="cursor:pointer;width:100%;border:1px solid var(--border);">
-          <div class="flex justify-between items-center gap-2 flex-wrap">
-            <div>
-              <h3 class="card-title" style="margin:0">${escapeHtml(name)}</h3>
-              <p class="text-sm text-muted" style="margin:4px 0 0">${count ? `${count} ملف` : 'مفيش ملفات لسه'}</p>
-            </div>
-            <span class="badge badge-primary">${count}</span>
+        <button type="button" class="am-subject-card" data-open-subject="${escapeHtml(String(id))}">
+          <div class="am-subject-card-main">
+            <span class="am-subject-name">${escapeHtml(name)}</span>
+            <span class="am-subject-count">${count}</span>
+          </div>
+          <div class="am-subject-meta">
+            ${lectures ? `<span>محاضرات ${lectures}</span>` : ''}
+            ${sections ? `<span>سكاشن ${sections}</span>` : ''}
+            ${assignments ? `<span>واجبات ${assignments}</span>` : ''}
+            ${!count ? '<span>مفيش ملفات</span>' : ''}
           </div>
         </button>`;
         })
@@ -105,8 +131,10 @@ function renderSubjectsOverview(ctx) {
 
   el.querySelectorAll('[data-open-subject]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      setSelectedSubjectId(btn.dataset.openSubject);
-      renderMaterialsBySubject({ ...ctx, selectedSubjectId: btn.dataset.openSubject });
+      const id = btn.dataset.openSubject;
+      if (!activeTypeBySubject.has(id)) activeTypeBySubject.set(id, 'all');
+      setSelectedSubjectId(id);
+      renderMaterialsBySubject({ ...ctx, selectedSubjectId: id });
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
   });
@@ -114,44 +142,40 @@ function renderSubjectsOverview(ctx) {
 }
 
 function renderMaterialCard(item) {
-  const label = typeLabels[item.material_type] || 'المحاضرات';
-  const isAssignment = item.material_type === 'assignment';
+  const isAssignment = normalizeType(item.material_type) === 'assignment';
   const hasSolution = !!item.solution_image_path;
   const hasSubmitLink = !!item.submission_url;
   let statusBadge = '<span class="badge badge-success">منشور</span>';
   if (item.is_published === false) statusBadge = '<span class="badge badge-warning">مسودة</span>';
   else if (item.publish_at && new Date(item.publish_at).getTime() > Date.now()) {
     statusBadge =
-      '<span class="badge badge-primary">مجدول: ' +
-      escapeHtml(new Date(item.publish_at).toLocaleString('ar-EG', { dateStyle: 'short', timeStyle: 'short' })) +
-      '</span>';
+      '<span class="badge badge-primary">مجدول</span>';
   }
-  return `<article class="card mb-2">
-          <div class="flex justify-between items-center flex-wrap gap-1">
-            <div>
-              <h3 class="card-title">${item.is_pinned ? '📌 ' : ''}${escapeHtml(item.title)}</h3>
-              <p class="text-sm text-muted">${escapeHtml(label)}</p>
-              <div class="flex gap-1 flex-wrap mt-1">${statusBadge}</div>
-              ${item.description ? `<p class="text-sm mt-1">${escapeHtml(item.description)}</p>` : ''}
-              ${item.admin_note ? `<p class="text-sm mt-1 text-muted">ملاحظة: ${escapeHtml(item.admin_note)}</p>` : ''}
-              ${item.due_at ? `<p class="text-sm mt-1">آخر موعد: ${escapeHtml(new Date(item.due_at).toLocaleString('ar-EG'))}</p>` : ''}
-              ${isAssignment && item.is_delivered ? '<p class="text-sm mt-1"><span class="badge">تم التسليم</span></p>' : ''}
-              ${hasSolution ? '<p class="text-sm mt-1"><span class="badge badge-success">فيه صورة حل</span></p>' : ''}
-              ${hasSubmitLink ? '<p class="text-sm mt-1"><span class="badge badge-primary">فيه رابط تسليم</span></p>' : ''}
-              ${item.download_count ? `<p class="text-sm mt-1 text-muted">تنزيلات: ${escapeHtml(String(item.download_count))}</p>` : ''}
-            </div>
-            <div class="flex gap-1 flex-wrap">
-              ${isAssignment ? (item.is_delivered
-                ? `<button type="button" class="btn btn-sm btn-outline" data-toggle-delivered="${item.id}" data-delivered="1">إلغاء تم التسليم</button>`
-                : `<button type="button" class="btn btn-sm btn-primary" data-toggle-delivered="${item.id}" data-delivered="0">تم التسليم</button>`) : ''}
-              ${isAssignment ? `<button type="button" class="btn btn-sm btn-outline" data-edit-due="${item.id}">تعديل الموعد</button>` : ''}
-              <button type="button" class="btn btn-sm btn-outline" data-pin="${item.id}" data-pinned="${item.is_pinned ? '1' : '0'}">${item.is_pinned ? 'إلغاء التثبيت' : 'تثبيت'}</button>
-              <button type="button" class="btn btn-sm btn-outline" data-edit="${item.id}">تعديل</button>
-              ${isAssignment && !hasSolution ? `<button type="button" class="btn btn-sm btn-outline" data-attach-solution="${item.id}">صورة الحل</button>` : ''}
-              <button type="button" class="btn btn-sm btn-danger" data-delete="${item.id}">حذف</button>
-            </div>
-          </div>
-        </article>`;
+
+  return `<article class="am-file-card">
+    <div class="am-file-head">
+      <h3 class="am-file-title">${item.is_pinned ? '📌 ' : ''}${escapeHtml(item.title)}</h3>
+      <div class="am-file-badges">${statusBadge}</div>
+    </div>
+    ${item.description ? `<p class="am-file-desc">${escapeHtml(item.description)}</p>` : ''}
+    ${item.admin_note ? `<p class="am-file-note">${escapeHtml(item.admin_note)}</p>` : ''}
+    ${item.due_at ? `<p class="am-file-meta">آخر موعد: ${escapeHtml(new Date(item.due_at).toLocaleString('ar-EG'))}</p>` : ''}
+    ${isAssignment && item.is_delivered ? '<p class="am-file-meta"><span class="badge">تم التسليم</span></p>' : ''}
+    ${hasSolution ? '<p class="am-file-meta"><span class="badge badge-success">صورة حل</span></p>' : ''}
+    ${hasSubmitLink ? '<p class="am-file-meta"><span class="badge badge-primary">رابط تسليم</span></p>' : ''}
+    <div class="am-file-actions">
+      ${isAssignment
+        ? item.is_delivered
+          ? `<button type="button" class="btn btn-sm btn-outline" data-toggle-delivered="${item.id}" data-delivered="1">إلغاء تم التسليم</button>`
+          : `<button type="button" class="btn btn-sm btn-primary" data-toggle-delivered="${item.id}" data-delivered="0">تم التسليم</button>`
+        : ''}
+      ${isAssignment ? `<button type="button" class="btn btn-sm btn-outline" data-edit-due="${item.id}">تعديل الموعد</button>` : ''}
+      <button type="button" class="btn btn-sm btn-outline" data-pin="${item.id}" data-pinned="${item.is_pinned ? '1' : '0'}">${item.is_pinned ? 'إلغاء التثبيت' : 'تثبيت'}</button>
+      <button type="button" class="btn btn-sm btn-outline" data-edit="${item.id}">تعديل</button>
+      ${isAssignment && !hasSolution ? `<button type="button" class="btn btn-sm btn-outline" data-attach-solution="${item.id}">صورة الحل</button>` : ''}
+      <button type="button" class="btn btn-sm btn-danger" data-delete="${item.id}">حذف</button>
+    </div>
+  </article>`;
 }
 
 function bindMaterialActions(ctx, el) {
@@ -264,49 +288,54 @@ function renderSubjectMaterials(ctx, subjectId) {
       : subjectNames.get(subjectId) || 'مادة';
   const items = materialsCache.filter((m) => String(m.subject_id || '__none__') === String(subjectId));
 
-  const typeOrder = ['lecture', 'section', 'assignment', 'summary', 'past_exam', 'notes', 'exam', 'other', 'pdf', 'slides'];
-  const byType = new Map();
-  for (const item of items) {
-    const t = item.material_type || 'other';
-    if (!byType.has(t)) byType.set(t, []);
-    byType.get(t).push(item);
+  let activeTab = activeTypeBySubject.get(subjectId) || 'all';
+  // لو التبويب الحالي فاضي، رجّع للكل
+  if (activeTab !== 'all' && countForTab(items, activeTab) === 0) {
+    activeTab = 'all';
+    activeTypeBySubject.set(subjectId, 'all');
   }
-  const typeKeys = [
-    ...typeOrder.filter((t) => byType.has(t)),
-    ...Array.from(byType.keys()).filter((t) => !typeOrder.includes(t))
-  ];
+
+  const filtered = items.filter((item) => matchesTab(item, activeTab));
+
+  const tabsHtml = TAB_TYPES.map((tab) => {
+    const n = countForTab(items, tab.key);
+    // نخفي تبويب فاضي ما عدا «الكل»
+    if (tab.key !== 'all' && n === 0) return '';
+    const active = tab.key === activeTab ? ' is-active' : '';
+    return `<button type="button" class="am-type-tab${active}" data-type-tab="${tab.key}">${escapeHtml(tab.label)}${tab.key === 'all' ? '' : ` (${n})`}</button>`;
+  }).join('');
 
   let body = '';
   if (!items.length) {
-    body = '<p class="text-sm text-muted">مفيش ملفات جوه المادة دي لسه.</p>';
+    body = '<p class="am-empty">مفيش ملفات جوه المادة دي لسه.</p>';
+  } else if (!filtered.length) {
+    body = '<p class="am-empty">مفيش ملفات في القسم ده.</p>';
   } else {
-    body = typeKeys
-      .map((t) => {
-        const list = byType.get(t) || [];
-        const label = typeLabels[t] || t;
-        return `
-        <section class="mb-3">
-          <h3 class="text-sm mb-1" style="font-weight:700;color:var(--text-muted)">${escapeHtml(label)} · ${list.length}</h3>
-          ${list.map((item) => renderMaterialCard(item)).join('')}
-        </section>`;
-      })
-      .join('');
+    body = `<div class="am-file-list">${filtered.map((item) => renderMaterialCard(item)).join('')}</div>`;
   }
 
   el.innerHTML = `
-    <div class="flex items-center gap-2 mb-2 flex-wrap">
-      <button type="button" class="btn btn-sm btn-outline" id="back-to-subjects">← كل المواد</button>
-      <div>
-        <h2 style="font-size:1.05rem;margin:0">${escapeHtml(name)}</h2>
-        <p class="text-sm text-muted" style="margin:2px 0 0">${items.length} ملف</p>
+    <div class="am-subject-header">
+      <button type="button" class="btn btn-sm btn-outline am-back-btn" id="back-to-subjects">← رجوع</button>
+      <div class="am-subject-header-text">
+        <h2 class="am-subject-title">${escapeHtml(name)}</h2>
+        <p class="am-subject-sub">${items.length} ملف</p>
       </div>
     </div>
+    <div class="am-type-tabs" role="tablist" aria-label="أقسام المحتوى">${tabsHtml}</div>
     ${body}`;
 
   document.getElementById('back-to-subjects')?.addEventListener('click', () => {
     setSelectedSubjectId(null);
     renderMaterialsBySubject({ ...ctx, selectedSubjectId: null });
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  el.querySelectorAll('[data-type-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeTypeBySubject.set(subjectId, btn.dataset.typeTab);
+      renderSubjectMaterials(ctx, subjectId);
+    });
   });
 
   bindMaterialActions(ctx, el);
