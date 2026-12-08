@@ -18,6 +18,7 @@
     { "source": "/study-plan", "destination": "/study-plan.html" },
     { "source": "/chat", "destination": "/chat.html" },
     { "source": "/admin/codes", "destination": "/admin/codes.html" },
+    { "source": "/admin/students", "destination": "/admin/students.html" },
     { "source": "/admin/ai", "destination": "/admin/ai.html" },
     { "source": "/faq", "destination": "/faq.html" },
     { "source": "/about", "destination": "/about.html" },
