@@ -4,119 +4,105 @@
  */
 
 import { supabase, getSession, getProfile } from './supabase.js';
+import { reportPlatformIssue } from './report-issue.js';
 
 import {
   showToast,
-  withLoading
+  withLoading,
+  setButtonLoading,
+  escapeHtml as escapeHtmlSafe
 } from './utils.js';
 
 function getErrorMessage(error, fallback = 'حدث خطأ، حاول مرة أخرى') {
   const message = String(error?.message || error || '').toLowerCase();
   if (
     error?.status === 429 ||
-    message.includes('rate limit') ||
-    message.includes('too many requests')
+    message.includes('rate') ||
+    message.includes('too many')
   ) {
-    return 'محاولات كتير خلال دقيقة. استنى شوية وحاول تاني.';
+    return 'محاولات كتير. استنى شوية وحاول تاني.';
   }
-  if (message.includes('non-2xx') || message.includes('edge function')) {
+  if (message.includes('failed to send') || message.includes('functions')) {
     return 'الخدمة مش متاحة دلوقتي. تأكد من نشر دالة code-login على Supabase.';
   }
-  if (message.includes('failed to fetch') || message.includes('network') || message.includes('fetch')) {
-    return 'مفيش اتصال بالسيرفر. تأكد من الإنترنت وحاول تاني.';
+  if (message.includes('network') || message.includes('fetch')) {
+    return 'مفيش اتصال مستقر. تأكد من النت وحاول تاني.';
   }
   return error?.message || fallback;
 }
 
-function resolveNextPath() {
-  let next = '/home.html';
+function getOrCreateDeviceId() {
+  try {
+    const key = 'nusc_device_id';
+    let id = localStorage.getItem(key);
+    if (!id) {
+      id = (crypto?.randomUUID && crypto.randomUUID()) || String(Date.now()) + '-' + Math.random().toString(16).slice(2);
+      localStorage.setItem(key, id);
+    }
+    return id;
+  } catch {
+    return '';
+  }
+}
+
+function consumeNextPath() {
   try {
     const stored = sessionStorage.getItem('nusc_next');
+    sessionStorage.removeItem('nusc_next');
     if (stored && stored.startsWith('/') && !stored.startsWith('//') && !/login\.html/i.test(stored)) {
-      next = stored;
-      sessionStorage.removeItem('nusc_next');
+      return stored;
     }
   } catch {
     /* ignore */
   }
-  return next;
+  return '/home.html';
 }
 
-async function checkBannedAndGo(uid) {
-  try {
-    const profile = await Promise.race([
-      getProfile(uid),
-      new Promise((resolve) => setTimeout(() => resolve(null), 3500))
-    ]);
-    if (profile && profile.is_active === false) {
-      window.location.replace('/banned.html');
-      return;
-    }
-  } catch {
-    /* تابع للرئيسية */
-  }
-  window.location.replace(resolveNextPath());
-}
-
-const DEVICE_KEY = 'comando_device_id';
-
-/** معرّف جهاز ثابت لكل متصفح/جهاز — يُستخدم لقفل الحساب على جهاز واحد */
-export function getOrCreateDeviceId() {
-  try {
-    let id = localStorage.getItem(DEVICE_KEY);
-    if (!id) {
-      id =
-        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-          ? crypto.randomUUID()
-          : String(Date.now()) + '-' + Math.random().toString(36).slice(2);
-      localStorage.setItem(DEVICE_KEY, id);
-    }
-    return id;
-  } catch {
-    return null;
-  }
-}
-
-/** الدخول (أو التسجيل تلقائيًا) بالكود الجامعي */
 export async function loginWithCode(code) {
   const normalized = String(code || '').trim().replace(/\s+/g, ' ').toUpperCase();
-  if (!normalized) throw new Error('اكتب الكود الجامعي أولًا.');
+  if (!normalized) throw new Error('اكتب الكود الجامعي.');
 
   const { data, error } = await supabase.functions.invoke('code-login', {
     body: { action: 'login', code: normalized, device_id: getOrCreateDeviceId() || '' }
   });
   if (error) {
-    // supabase-js v2: non-2xx → error.context (Response) — اقرأ الرسالة الحقيقية إن وُجدت
-    let detail = null;
+    let detail;
     try { detail = await error.context?.json?.(); } catch { /* غير JSON أو غير متاح */ }
-    if (detail?.error) throw new Error(detail.error);
-    throw new Error(getErrorMessage(error, 'تعذر تسجيل الدخول. حاول مرة أخرى.'));
+    if (detail?.error) {
+      reportPlatformIssue({ type: 'login_failed', title: 'فشل تسجيل الدخول', details: detail.error, pagePath: '/login.html' });
+      throw new Error(detail.error);
+    }
+    const msg = getErrorMessage(error, 'تعذر تسجيل الدخول. حاول مرة أخرى.');
+    reportPlatformIssue({ type: 'login_failed', title: 'فشل تسجيل الدخول', details: msg, pagePath: '/login.html' });
+    throw new Error(msg);
   }
   if (data?.error) {
+    reportPlatformIssue({ type: 'login_failed', title: 'فشل تسجيل الدخول', details: data.error, pagePath: '/login.html' });
     const err = new Error(data.error);
-    err.status = data.status || 400;
     throw err;
   }
-  if (!data?.token_hash) throw new Error('رد غير متوقع من الخدمة. حاول مرة أخرى.');
+
+  const token_hash = data?.token_hash;
+  const email = data?.email;
+  if (!token_hash || !email) {
+    throw new Error('رد غير مكتمل من خادم الدخول.');
+  }
 
   const { data: verifyData, error: verifyError } = await supabase.auth.verifyOtp({
-    token_hash: data.token_hash,
-    type: 'magiclink'
+    type: 'magiclink',
+    token_hash,
+    email
   });
-  if (verifyError) throw new Error(getErrorMessage(verifyError, 'تعذر إنشاء الجلسة. حاول مرة أخرى.'));
-  return { ...verifyData, fullName: data.full_name, role: data.role };
+  if (verifyError) throw new Error(getErrorMessage(verifyError, 'تعذر تأكيد الجلسة.'));
+  return verifyData;
 }
 
-/** البحث عن كود جامعي بالاسم — للذين نسوا كودهم */
-export async function lookupStudentCode(query) {
-  const q = String(query || '').trim();
-  if (q.length < 3) throw new Error('اكتب 3 أحرف على الأقل من اسمك.');
-
+export async function lookupStudentByName(name) {
   const { data, error } = await supabase.functions.invoke('code-login', {
-    body: { action: 'lookup', query: q }
+    body: { action: 'lookup', name: String(name || '').trim() }
   });
   if (error) {
-    let detail = null;
+    let detail;
     try { detail = await error.context?.json?.(); } catch { /* غير JSON */ }
     if (detail?.error) throw new Error(detail.error);
     throw new Error(getErrorMessage(error, 'تعذر البحث الآن. حاول مرة أخرى.'));
@@ -155,7 +141,7 @@ export async function protectPage({ adminOnly = false } = {}) {
   }
   const profile = await getProfile(session.user.id);
 
-  if (profile && profile.is_active === false && !adminOnly) {
+  if (profile && (profile.is_active === false || profile.is_banned === true) && !adminOnly) {
     const path = (window.location.pathname || '').toLowerCase();
     if (!path.endsWith('/banned.html')) {
       window.location.replace('/banned.html');
@@ -199,108 +185,53 @@ function renderLookupResults(container, results, onPick) {
     row.type = 'button';
     row.className = 'auth-lookup-item';
     row.innerHTML =
-      '<span class="auth-lookup-name">' + escapeHtmlSafe(item.full_name) + '</span>' +
-      '<span class="auth-lookup-code" dir="ltr">' + escapeHtmlSafe(item.code) + '</span>';
-    row.setAttribute('aria-label', 'تسجيل الدخول باسم ' + item.full_name);
+      '<span class="auth-lookup-name">' +
+      escapeHtmlSafe(item.name || item.full_name || 'طالب') +
+      '</span>' +
+      '<span class="auth-lookup-code" dir="ltr">' +
+      escapeHtmlSafe(item.code) +
+      '</span>';
     row.addEventListener('click', () => onPick(item));
     container.appendChild(row);
   }
 }
 
-function escapeHtmlSafe(value) {
-  return String(value ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
-
-export function initLoginPage() {
+export function setupCodeLoginForm() {
   const form = document.getElementById('code-login-form');
   if (!form) return;
-
   const codeInput = document.getElementById('student-code');
-  const forgotLink = document.getElementById('forgot-code-link');
-  const forgotPanel = document.getElementById('forgot-panel');
-  const lookupInput = document.getElementById('lookup-name');
-  const lookupBtn = document.getElementById('lookup-btn');
-  const lookupResults = document.getElementById('lookup-results');
   const errorBox = document.getElementById('login-error');
-
-  const showError = (msg) => {
-    if (!errorBox) return;
-    errorBox.textContent = msg || '';
-    errorBox.classList.toggle('show', !!msg);
-  };
-
-  const submitCode = async (rawCode) => {
-    const btn = form.querySelector('button[type="submit"]');
-    await withLoading(btn, async () => {
-      showError('');
-      const data = await loginWithCode(rawCode);
-      showToast('أهلاً ' + (data?.fullName || '').split(' ')[0], 'success');
-      const uid = data?.user?.id || data?.session?.user?.id;
-      await checkBannedAndGo(uid);
-    });
-  };
+  const submitBtn = form.querySelector('[type="submit"]');
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (errorBox) errorBox.textContent = '';
+    const code = codeInput?.value || '';
+    const run = withLoading(submitBtn, async () => {
+      await loginWithCode(code);
+      window.location.replace(consumeNextPath());
+    });
     try {
-      await submitCode(codeInput?.value || '');
+      await run();
     } catch (err) {
-      console.error('[NUSC] code login failed:', err);
-      showError(getErrorMessage(err, 'تعذر تسجيل الدخول. تأكد من الكود وحاول تاني.'));
+      const msg = err?.message || 'تعذر تسجيل الدخول.';
+      if (errorBox) errorBox.textContent = msg;
+      else showToast(msg, 'error');
     }
   });
-
-  // "هل نسيت الكود الجامعي؟" — إظهار لوحة البحث بالاسم
-  if (forgotLink && forgotPanel) {
-    forgotLink.addEventListener('click', (e) => {
-      e.preventDefault();
-      forgotPanel.hidden = !forgotPanel.hidden;
-      if (!forgotPanel.hidden && lookupInput) lookupInput.focus();
-    });
-  }
-
-  if (lookupBtn && lookupInput && lookupResults) {
-    const runLookup = async () => {
-      lookupBtn.disabled = true;
-      lookupBtn.textContent = '...';
-      lookupResults.innerHTML = '';
-      try {
-        const results = await lookupStudentCode(lookupInput.value);
-        renderLookupResults(lookupResults, results, async (item) => {
-          // الطالب اختار نفسه: سجّل بالكود فورًا
-          try {
-            await submitCode(item.code);
-          } catch (err) {
-            showError(getErrorMessage(err, 'تعذر تسجيل الدخول. حاول تاني.'));
-          }
-        });
-      } catch (err) {
-        lookupResults.innerHTML =
-          '<p class="auth-lookup-empty">' + escapeHtmlSafe(getErrorMessage(err, 'تعذر البحث.')) + '</p>';
-      } finally {
-        lookupBtn.disabled = false;
-        lookupBtn.textContent = 'بحث';
-      }
-    };
-    lookupBtn.addEventListener('click', runLookup);
-    lookupInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        runLookup();
-      }
-    });
-  }
 }
 
-export default {
-  loginWithCode,
-  lookupStudentCode,
-  logout,
+export {
+  showToast,
+  withLoading,
+  setButtonLoading,
+  loginWithCode as login,
   protectPage,
   protectAdminPage,
-  initLoginPage
+  logout,
+  lookupStudentByName,
+  setupCodeLoginForm,
+  renderLookupResults,
+  consumeNextPath,
+  getOrCreateDeviceId
 };
