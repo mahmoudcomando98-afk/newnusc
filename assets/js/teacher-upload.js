@@ -51,9 +51,9 @@ async function init() {
     context = result;
     document.getElementById('subject-title').textContent = result.subject_name || 'رفع ملف';
     const meta = [];
-    if (result.subject_code) meta.push(result.subject_code);
+    if (result.subject_code) meta.push('رمز المادة: ' + result.subject_code);
     if (result.label) meta.push(result.label);
-    meta.push('رفع ملفات فقط لهذه المادة');
+    meta.push('رفع ملفات لهذه المادة فقط');
     document.getElementById('subject-meta').textContent = meta.join(' · ');
 
     const select = document.getElementById('material_type');
@@ -63,6 +63,14 @@ async function init() {
     select.innerHTML = types
       .map((t) => `<option value="${escapeAttr(t)}">${TYPE_LABELS[t] || t}</option>`)
       .join('');
+
+    const chips = document.getElementById('subject-chips');
+    if (chips) {
+      chips.hidden = false;
+      chips.innerHTML = types
+        .map((t) => `<span class="tu-chip">${TYPE_LABELS[t] || t}</span>`)
+        .join('') + '<span class="tu-chip tu-chip-muted">بدون تسجيل دخول</span>';
+    }
 
     show('state-form');
     document.getElementById('upload-form')?.addEventListener('submit', onSubmit);
