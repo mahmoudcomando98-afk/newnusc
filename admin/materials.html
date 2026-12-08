@@ -6,13 +6,163 @@
   <style>html.admin-auth-pending body{visibility:hidden!important}</style>
   <script>document.documentElement.classList.add('admin-auth-pending');setTimeout(function(){document.documentElement.classList.remove('admin-auth-pending');},6000);</script>
   <title>محتوى المواد | COMANDO</title>
-  <link rel="stylesheet" href="/assets/css/main.css?v=upload-progress-2" />
-  <link rel="stylesheet" href="/assets/css/neutral-theme.css?v=upload-progress-2" />
+  <link rel="stylesheet" href="/assets/css/main.css?v=am-mobile-1" />
+  <link rel="stylesheet" href="/assets/css/neutral-theme.css?v=am-mobile-1" />
   <style>
     .upload-progress { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-soft, #f7f6f3); }
     .upload-progress-track { height: 10px; border-radius: 999px; background: rgba(0,0,0,.08); overflow: hidden; }
     .upload-progress-fill { height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, #c45c26, #e08a4f); transition: width .12s linear; }
     .upload-progress-text { margin: 8px 0 0; font-size: 0.82rem; color: var(--text-muted); font-weight: 600; }
+
+    /* قائمة المواد */
+    .am-hint { font-size: 0.85rem; color: var(--text-muted); margin: 0 0 12px; }
+    .am-subject-list { display: flex; flex-direction: column; gap: 10px; }
+    .am-subject-card {
+      width: 100%;
+      text-align: right;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface, #fff);
+      padding: 14px 14px;
+      box-shadow: 0 1px 2px rgba(0,0,0,.04);
+    }
+    .am-subject-card:active { transform: scale(.99); }
+    .am-subject-card-main {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .am-subject-name {
+      font-weight: 700;
+      font-size: 0.98rem;
+      color: var(--text);
+      line-height: 1.35;
+    }
+    .am-subject-count {
+      flex-shrink: 0;
+      min-width: 28px;
+      height: 28px;
+      padding: 0 8px;
+      border-radius: 999px;
+      background: var(--primary, #c45c26);
+      color: #fff;
+      font-size: 0.8rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .am-subject-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 10px;
+      margin-top: 8px;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    /* رأس المادة + رجوع */
+    .am-subject-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .am-back-btn { flex-shrink: 0; }
+    .am-subject-title {
+      font-size: 1.05rem;
+      margin: 0;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+    .am-subject-sub {
+      margin: 2px 0 0;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    /* تبويبات الأنواع — سكرول أفقي على الموبايل */
+    .am-type-tabs {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      padding: 2px 2px 12px;
+      margin: 0 -4px 4px;
+    }
+    .am-type-tabs::-webkit-scrollbar { display: none; }
+    .am-type-tab {
+      flex: 0 0 auto;
+      border: 1px solid var(--border);
+      background: var(--surface, #fff);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .am-type-tab.is-active {
+      background: var(--primary, #c45c26);
+      border-color: var(--primary, #c45c26);
+      color: #fff;
+    }
+
+    /* كروت الملفات */
+    .am-file-list { display: flex; flex-direction: column; gap: 10px; }
+    .am-file-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface, #fff);
+      padding: 12px 14px;
+    }
+    .am-file-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .am-file-title {
+      margin: 0;
+      font-size: 0.95rem;
+      font-weight: 700;
+      line-height: 1.35;
+      word-break: break-word;
+    }
+    .am-file-badges { flex-shrink: 0; }
+    .am-file-desc, .am-file-note, .am-file-meta {
+      margin: 6px 0 0;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+    .am-file-note { color: var(--warning, #b45309); }
+    .am-file-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .am-file-actions .btn {
+      flex: 1 1 calc(50% - 6px);
+      min-width: 120px;
+      justify-content: center;
+    }
+    .am-empty {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      padding: 24px 12px;
+    }
+
+    @media (min-width: 640px) {
+      .am-file-actions .btn { flex: 0 0 auto; }
+    }
   </style>
 </head>
 <body>
@@ -24,7 +174,7 @@
   </header>
   <main class="page" style="padding-bottom:24px">
     <div class="container page-content">
-      <p class="text-sm text-muted mb-2">ارفع ملف جديد أو عدّل أي ملف. تقدر تحفظه كمسودة أو تحدد وقت ظهوره للطلاب.</p>
+      <p class="text-sm text-muted mb-2">اختار المادة، وبعدين اختار القسم (محاضرات · سكاشن · واجبات…). تقدر ترفع أو تعدّل أي ملف.</p>
       <div id="form-panel" class="card mb-3 hidden">
         <h3 class="card-title mb-2" id="form-heading">رفع ملف جديد</h3>
         <form id="mat-form">
@@ -102,6 +252,6 @@
       <input type="file" id="solution-attach-input" class="hidden" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" />
     </div>
   </main>
-  <script type="module" src="../assets/js/admin-materials.js?v=upload-progress-2"></script>
+  <script type="module" src="../assets/js/admin-materials.js?v=am-mobile-1"></script>
 </body>
 </html>
