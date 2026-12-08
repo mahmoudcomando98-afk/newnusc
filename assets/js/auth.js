@@ -8,9 +8,7 @@ import { reportPlatformIssue } from './report-issue.js';
 
 import {
   showToast,
-  withLoading,
-  setButtonLoading,
-  escapeHtml as escapeHtmlSafe
+  withLoading
 } from './utils.js';
 
 function getErrorMessage(error, fallback = 'حدث خطأ، حاول مرة أخرى') {
@@ -22,6 +20,9 @@ function getErrorMessage(error, fallback = 'حدث خطأ، حاول مرة أخ
   ) {
     return 'محاولات كتير. استنى شوية وحاول تاني.';
   }
+  if (message.includes('non-2xx') || message.includes('edge function')) {
+    return 'الخدمة مش متاحة دلوقتي. تأكد من نشر دالة code-login على Supabase.';
+  }
   if (message.includes('failed to send') || message.includes('functions')) {
     return 'الخدمة مش متاحة دلوقتي. تأكد من نشر دالة code-login على Supabase.';
   }
@@ -31,21 +32,7 @@ function getErrorMessage(error, fallback = 'حدث خطأ، حاول مرة أخ
   return error?.message || fallback;
 }
 
-function getOrCreateDeviceId() {
-  try {
-    const key = 'nusc_device_id';
-    let id = localStorage.getItem(key);
-    if (!id) {
-      id = (crypto?.randomUUID && crypto.randomUUID()) || String(Date.now()) + '-' + Math.random().toString(16).slice(2);
-      localStorage.setItem(key, id);
-    }
-    return id;
-  } catch {
-    return '';
-  }
-}
-
-function consumeNextPath() {
+function resolveNextPath() {
   try {
     const stored = sessionStorage.getItem('nusc_next');
     sessionStorage.removeItem('nusc_next');
@@ -56,6 +43,36 @@ function consumeNextPath() {
     /* ignore */
   }
   return '/home.html';
+}
+
+async function checkBannedAndGo(uid) {
+  try {
+    const p = await getProfile(uid);
+    if (p?.is_active === false || p?.is_banned === true) {
+      window.location.replace('/banned.html');
+      return true;
+    }
+  } catch {
+    /* ignore */
+  }
+  return false;
+}
+
+export function getOrCreateDeviceId() {
+  try {
+    const key = 'nusc_device_id';
+    let id = localStorage.getItem(key);
+    if (!id) {
+      id =
+        (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+          ? crypto.randomUUID()
+          : String(Date.now()) + '-' + Math.random().toString(16).slice(2));
+      localStorage.setItem(key, id);
+    }
+    return id;
+  } catch {
+    return '';
+  }
 }
 
 export async function loginWithCode(code) {
@@ -72,9 +89,9 @@ export async function loginWithCode(code) {
       reportPlatformIssue({ type: 'login_failed', title: 'فشل تسجيل الدخول', details: detail.error, pagePath: '/login.html' });
       throw new Error(detail.error);
     }
-    const msg = getErrorMessage(error, 'تعذر تسجيل الدخول. حاول مرة أخرى.');
-    reportPlatformIssue({ type: 'login_failed', title: 'فشل تسجيل الدخول', details: msg, pagePath: '/login.html' });
-    throw new Error(msg);
+    const _msg = getErrorMessage(error, 'تعذر تسجيل الدخول. حاول مرة أخرى.');
+    reportPlatformIssue({ type: 'login_failed', title: 'فشل تسجيل الدخول', details: _msg, pagePath: '/login.html' });
+    throw new Error(_msg);
   }
   if (data?.error) {
     reportPlatformIssue({ type: 'login_failed', title: 'فشل تسجيل الدخول', details: data.error, pagePath: '/login.html' });
@@ -97,9 +114,9 @@ export async function loginWithCode(code) {
   return verifyData;
 }
 
-export async function lookupStudentByName(name) {
+export async function lookupStudentCode(query) {
   const { data, error } = await supabase.functions.invoke('code-login', {
-    body: { action: 'lookup', name: String(name || '').trim() }
+    body: { action: 'lookup', name: String(query || '').trim() }
   });
   if (error) {
     let detail;
@@ -196,7 +213,15 @@ function renderLookupResults(container, results, onPick) {
   }
 }
 
-export function setupCodeLoginForm() {
+function escapeHtmlSafe(value) {
+  return String(value || '')
+    .replace(/&/g, '&')
+    .replace(/</g, '<')
+    .replace(/>/g, '>')
+    .replace(/"/g, '"');
+}
+
+export function initLoginPage() {
   const form = document.getElementById('code-login-form');
   if (!form) return;
   const codeInput = document.getElementById('student-code');
@@ -206,10 +231,12 @@ export function setupCodeLoginForm() {
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (errorBox) errorBox.textContent = '';
-    const code = codeInput?.value || '';
+    const rawCode = codeInput?.value || '';
     const run = withLoading(submitBtn, async () => {
-      await loginWithCode(code);
-      window.location.replace(consumeNextPath());
+      const data = await loginWithCode(rawCode);
+      const uid = data?.user?.id || data?.session?.user?.id;
+      if (uid && (await checkBannedAndGo(uid))) return;
+      window.location.replace(resolveNextPath());
     });
     try {
       await run();
@@ -221,17 +248,12 @@ export function setupCodeLoginForm() {
   });
 }
 
-export {
-  showToast,
-  withLoading,
-  setButtonLoading,
-  loginWithCode as login,
+export default {
+  loginWithCode,
+  lookupStudentCode,
+  logout,
   protectPage,
   protectAdminPage,
-  logout,
-  lookupStudentByName,
-  setupCodeLoginForm,
-  renderLookupResults,
-  consumeNextPath,
+  initLoginPage,
   getOrCreateDeviceId
 };
