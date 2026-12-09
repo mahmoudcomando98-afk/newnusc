@@ -23,7 +23,9 @@ import {
   fetchMaterials,
   fetchQuizzes,
   fetchLectureFeed,
-  fetchSubjectNames
+  fetchSubjectNames,
+  fetchAssignmentsDue,
+  filterByVisibleSubjects
 } from './data-api.js';
 
 const TTL = 3 * 60 * 1000;
@@ -158,32 +160,8 @@ function formatCountdownShort(ms) {
 }
 
 async function fetchAssignmentsWithDue() {
-  let result = await supabase
-    .from('materials')
-    .select('id, title, subject_id, material_type, due_at, is_delivered, is_published, publish_at, created_at')
-    .eq('material_type', 'assignment')
-    .not('due_at', 'is', null)
-    .order('due_at', { ascending: true })
-    .limit(30);
-  if (result.error) {
-    result = await supabase
-      .from('materials')
-      .select('id, title, subject_id, material_type, due_at, is_delivered, is_published, created_at')
-      .order('created_at', { ascending: false })
-      .limit(80);
-    if (result.error) throw result.error;
-  }
-  return (result.data || []).filter((m) => {
-    if (m.is_published === false) return false;
-    if (m.publish_at) {
-      const pt = new Date(m.publish_at).getTime();
-      if (!Number.isNaN(pt) && pt > Date.now()) return false;
-    }
-    if (m.is_delivered) return false;
-    const t = String(m.material_type || '').toLowerCase();
-    if (t && t !== 'assignment') return false;
-    return !!m.due_at;
-  });
+  // من data-api: يخفي واجبات المواد المخفية تلقائيًا
+  return fetchAssignmentsDue(30);
 }
 
 async function loadDueReminders() {
@@ -192,7 +170,7 @@ async function loadDueReminders() {
   try {
     cacheRemove('home:due_assignments');
     const pack = await cachedStaleWhileRevalidate(
-      'home:due_assignments_v2',
+      'home:due_assignments_v3',
       async () => {
         const assignments = await fetchAssignmentsWithDue();
         const ids = [...new Set(assignments.map((a) => a.subject_id).filter(Boolean))];
@@ -290,7 +268,7 @@ async function loadSubjects() {
   const el = document.getElementById('subjects-list');
   if (!el) return;
   try {
-    const data = await cachedStaleWhileRevalidate('home:subjects', () => fetchSubjects(8), {
+    const data = await cachedStaleWhileRevalidate('home:subjects_v3', () => fetchSubjects(8), {
       ttlMs: TTL,
       onUpdate: renderSubjects
     });
@@ -385,7 +363,7 @@ async function loadQuizzes() {
   if (!el) return;
   try {
     const data = await cachedStaleWhileRevalidate(
-      'home:quizzes_v3',
+      'home:quizzes_v4',
       async () => {
         const rows = await fetchQuizzes(40);
         const ids = [...new Set(rows.map((q) => q.subject_id).filter(Boolean))];
@@ -409,7 +387,7 @@ async function loadImportantNotice() {
   const box = document.getElementById('important-notice');
   if (!box) return;
   try {
-    const data = await cachedStaleWhileRevalidate('home:announcements', announcementsLoader, {
+    const data = await cachedStaleWhileRevalidate('home:announcements_v3', announcementsLoader, {
       ttlMs: TTL
     });
     const visible = (data || []).filter((n) => n && n.is_published !== false);
@@ -476,7 +454,7 @@ async function loadMaterials() {
   if (!el) return;
   try {
     const data = await cachedStaleWhileRevalidate(
-      'home:materials',
+      'home:materials_v3',
       async () => {
         const rows = await fetchMaterials(8);
         const ids = [...new Set(rows.map((m) => m.subject_id).filter(Boolean))];
@@ -539,8 +517,9 @@ async function loadLiveOnlineSections() {
     }
     el.classList.remove('hidden');
     el.innerHTML =
-      '<div class="card"><h2 class="card-title">سكاشن أونلاين الآن</h2>' +
+      '<div class="list-group">' +
       live
+        .slice(0, 4)
         .map((r) => {
           const href = r.join_url || '/online-sections.html';
           return (
@@ -568,17 +547,6 @@ async function loadLiveOnlineSections() {
 async function loadNotifCount() {
   const badge = document.getElementById('notif-dot');
   if (!badge) return;
-  try {
-    const { data, error } = await supabase
-      .from('notifications')
-      .select('id', { count: 'exact', head: true })
-      .eq('is_read', false);
-    if (error) throw error;
-    const count = typeof data === 'number' ? data : 0;
-    /* head:true returns count on response - use alternate */
-  } catch {
-    /* ignore */
-  }
   try {
     const { count, error } = await supabase
       .from('notifications')
