@@ -4,10 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <style>html.admin-auth-pending body{visibility:hidden!important}</style>
-  <script>document.documentElement.classList.add('admin-auth-pending')</script>
+  <script>
+    document.documentElement.classList.add('admin-auth-pending');
+    setTimeout(function () {
+      document.documentElement.classList.remove('admin-auth-pending');
+    }, 5000);
+  </script>
   <title>إدارة المواد | COMANDO</title>
-  <link rel="stylesheet" href="/assets/css/main.css?v=comando-2" />
-  <link rel="stylesheet" href="/assets/css/neutral-theme.css?v=comando-2" />
+  <link rel="stylesheet" href="/assets/css/main.css?v=subjects-fix-1" />
+  <link rel="stylesheet" href="/assets/css/neutral-theme.css?v=subjects-fix-1" />
 </head>
 <body>
   <header class="app-header">
@@ -37,140 +42,182 @@
     </div>
   </main>
   <script type="module">
-    import { supabase } from '../assets/js/supabase.js';
-    import { protectAdminPage } from '../assets/js/auth.js';
-    import { escapeHtml, showEmpty, showError, showToast, withLoading, initIcons } from '../assets/js/utils.js';
+    import { supabase } from '/assets/js/supabase.js';
+    import { protectAdminPage } from '/assets/js/auth.js';
+    import { escapeHtml, showEmpty, showError, showToast, withLoading, initIcons } from '/assets/js/utils.js';
+
     let profile = null;
-    async function init() {
-      const result = await protectAdminPage();
-      if (!result) return;
-      profile = result.profile;
-      initIcons();
-      document.getElementById('add-btn').addEventListener('click', () => openForm());
-      document.getElementById('cancel-btn').addEventListener('click', () => closeForm());
-      document.getElementById('subject-form').addEventListener('submit', saveSubject);
-      await loadSubjects();
+    const subjectsById = new Map();
+
+    function revealPage() {
+      document.documentElement.classList.remove('admin-auth-pending');
     }
+
+    async function init() {
+      try {
+        const result = await protectAdminPage();
+        if (!result) return;
+        profile = result.profile;
+        initIcons();
+        document.getElementById('add-btn')?.addEventListener('click', () => openForm());
+        document.getElementById('cancel-btn')?.addEventListener('click', () => closeForm());
+        document.getElementById('subject-form')?.addEventListener('submit', saveSubject);
+        await loadSubjects();
+      } catch (err) {
+        console.error(err);
+        const el = document.getElementById('subjects-list');
+        if (el) showError(el, 'تعذر فتح صفحة المواد.');
+      } finally {
+        revealPage();
+      }
+    }
+
     async function loadSubjects() {
       const el = document.getElementById('subjects-list');
       try {
-        const { data, error } = await supabase.from('subjects').select('*');
+        let { data, error } = await supabase
+          .from('subjects')
+          .select('id, name, code, instructor, description, sort_order, is_active, is_published, created_at')
+          .order('sort_order', { ascending: true });
+
+        if (error) {
+          const r2 = await supabase.from('subjects').select('id, name, code, instructor, description, is_active, is_published, created_at');
+          data = r2.data;
+          error = r2.error;
+        }
         if (error) throw error;
-        if (!data?.length) { showEmpty(el, 'لا توجد مواد. اضغط «إضافة مادة» للبدء.'); return; }
-        const sorted = [...data].sort((a, b) =>
-          Number(a.sort_order || 0) - Number(b.sort_order || 0) ||
-          String(a.name || '').localeCompare(String(b.name || ''), 'ar')
+
+        subjectsById.clear();
+        (data || []).forEach((s) => subjectsById.set(String(s.id), s));
+
+        if (!data?.length) {
+          showEmpty(el, 'لا توجد مواد. اضغط «إضافة مادة» للبدء.');
+          return;
+        }
+
+        const sorted = [...data].sort(
+          (a, b) =>
+            Number(a.sort_order || 0) - Number(b.sort_order || 0) ||
+            String(a.name || '').localeCompare(String(b.name || ''), 'ar')
         );
-        el.innerHTML = sorted.map(s => `
-          <div class="card mb-2">
+
+        el.innerHTML = sorted
+          .map((s) => {
+            const visible = s.is_active ?? s.is_published ?? true;
+            return `<div class="card mb-2">
             <div class="flex justify-between items-center flex-wrap gap-1">
               <div>
                 <h3 class="card-title">${escapeHtml(s.name)}</h3>
                 <div class="card-meta">
                   ${s.code ? `<span class="badge badge-primary">${escapeHtml(s.code)}</span>` : ''}
                   ${s.instructor ? `<span>${escapeHtml(s.instructor)}</span>` : ''}
-                  <span class="badge ${(s.is_active ?? s.is_published ?? true) ? 'badge-success' : 'badge-warning'}">${(s.is_active ?? s.is_published ?? true) ? 'ظاهرة' : 'مخفية'}</span>
+                  <span class="badge ${visible ? 'badge-success' : 'badge-warning'}">${visible ? 'ظاهرة' : 'مخفية'}</span>
                 </div>
               </div>
               <div class="flex gap-1">
-                <button type="button" class="btn btn-sm btn-secondary" data-edit='${JSON.stringify(s).replace(/'/g,"&#39;")}'>تعديل</button>
-                <button type="button" class="btn btn-sm btn-danger" data-delete="${s.id}">حذف</button>
+                <button type="button" class="btn btn-sm btn-secondary" data-edit-id="${escapeHtml(s.id)}">تعديل</button>
+                <button type="button" class="btn btn-sm btn-danger" data-delete="${escapeHtml(s.id)}">حذف</button>
               </div>
             </div>
-          </div>`).join('');
-        el.querySelectorAll('[data-edit]').forEach(btn => {
-          btn.addEventListener('click', () => openForm(JSON.parse(btn.getAttribute('data-edit'))));
-        });
-        el.querySelectorAll('[data-delete]').forEach(btn => {
-          btn.addEventListener('click', async () => {
-            if (!confirm('حذف المادة؟')) return;
-            await supabase.from('subjects').delete().eq('id', btn.dataset.delete);
-            showToast('تم الحذف', 'success');
-            await loadSubjects();
+          </div>`;
+          })
+          .join('');
+
+        el.querySelectorAll('[data-edit-id]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const s = subjectsById.get(String(btn.getAttribute('data-edit-id')));
+            openForm(s || null);
           });
         });
-      } catch { showError(el, 'تعذر التحميل'); }
+        el.querySelectorAll('[data-delete]').forEach((btn) => {
+          btn.addEventListener('click', () => deleteSubject(btn.getAttribute('data-delete')));
+        });
+      } catch (err) {
+        console.error(err);
+        showError(el, err?.message || 'تعذر تحميل المواد.');
+      }
     }
+
     function openForm(s = null) {
       document.getElementById('form-panel').classList.remove('hidden');
-      document.getElementById('form-title').textContent = s ? 'تعديل المادة' : 'إضافة مادة';
+      document.getElementById('form-title').textContent = s ? 'تعديل مادة' : 'إضافة مادة';
       document.getElementById('edit-id').value = s?.id || '';
       document.getElementById('name').value = s?.name || '';
       document.getElementById('code').value = s?.code || '';
       document.getElementById('instructor').value = s?.instructor || '';
       document.getElementById('description').value = s?.description || '';
-      document.getElementById('is_active').checked = s ? (s.is_active ?? s.is_published ?? true) : true;
-    }
-    function closeForm() { document.getElementById('form-panel').classList.add('hidden'); }
-    function isMissingColumn(error, column) {
-      const text = `${error?.message || ''} ${error?.details || ''}`.toLowerCase();
-      return text.includes(`could not find the '${column.toLowerCase()}' column`) ||
-        text.includes(`column "${column.toLowerCase()}" does not exist`) ||
-        text.includes(`column ${column.toLowerCase()} does not exist`) ||
-        text.includes(`subjects.${column.toLowerCase()}`);
+      const active = s ? (s.is_active ?? s.is_published ?? true) : true;
+      document.getElementById('is_active').checked = !!active;
+      document.getElementById('name').focus();
     }
 
-    async function saveSubjectRecord(id, payload) {
-      const activeValue = payload.is_published ?? payload.is_active ?? true;
-      const candidate = { ...payload, is_published: activeValue, is_active: activeValue };
-      const triedActiveColumns = new Set();
-
-      for (let attempt = 0; attempt < 10; attempt += 1) {
-        const request = id
-          ? supabase.from('subjects').update(candidate).eq('id', id).select('id, name').single()
-          : supabase.from('subjects').insert(candidate).select('id, name').single();
-        const result = await request;
-        if (!result.error) return result;
-
-        const activeColumn = ['is_published', 'is_active'].find((column) =>
-          Object.prototype.hasOwnProperty.call(candidate, column) && isMissingColumn(result.error, column)
-        );
-        if (activeColumn) {
-          triedActiveColumns.add(activeColumn);
-          delete candidate[activeColumn];
-          continue;
-        }
-
-        const optionalColumns = ['code', 'instructor', 'description', 'sort_order', 'created_by'];
-        const missingOptional = optionalColumns.find((column) =>
-          Object.prototype.hasOwnProperty.call(candidate, column) && isMissingColumn(result.error, column)
-        );
-        if (missingOptional) {
-          delete candidate[missingOptional];
-          continue;
-        }
-        return result;
-      }
-      return { data: null, error: { message: 'تعذر حفظ المادة بعد التحقق من أعمدة قاعدة البيانات.' } };
+    function closeForm() {
+      document.getElementById('form-panel').classList.add('hidden');
+      document.getElementById('subject-form').reset();
+      document.getElementById('edit-id').value = '';
     }
 
     async function saveSubject(e) {
       e.preventDefault();
+      const id = document.getElementById('edit-id').value;
+      const isActive = document.getElementById('is_active').checked;
+      const payload = {
+        name: document.getElementById('name').value.trim(),
+        code: document.getElementById('code').value.trim() || null,
+        instructor: document.getElementById('instructor').value.trim() || null,
+        description: document.getElementById('description').value.trim() || null,
+        is_active: isActive,
+        is_published: isActive
+      };
+      if (!payload.name) {
+        showToast('اكتب اسم المادة.', 'error');
+        return;
+      }
+
       const btn = e.target.querySelector('[type="submit"]');
-      const handler = withLoading(btn, async () => {
-        const id = document.getElementById('edit-id').value;
-        const payload = {
-          name: document.getElementById('name').value.trim(),
-          code: document.getElementById('code').value.trim() || null,
-          instructor: document.getElementById('instructor').value.trim() || null,
-          description: document.getElementById('description').value.trim() || null,
-          is_published: document.getElementById('is_active').checked,
-          is_active: document.getElementById('is_active').checked
-        };
-        const { data, error } = await saveSubjectRecord(id, payload);
-        if (error || !data?.id) {
-          console.error('Subject save was not confirmed:', error);
-          showToast(error?.message || 'لم يتم تأكيد حفظ المادة.', 'error');
-          return;
+      await withLoading(btn, async () => {
+        if (id) {
+          let { error } = await supabase.from('subjects').update(payload).eq('id', id);
+          if (error) {
+            const slim = { name: payload.name, code: payload.code, instructor: payload.instructor, description: payload.description };
+            const r2 = await supabase.from('subjects').update(slim).eq('id', id);
+            if (r2.error) throw r2.error;
+          }
+          showToast('تم التعديل.', 'success');
+        } else {
+          let { error } = await supabase.from('subjects').insert({ ...payload, created_by: profile?.id || null });
+          if (error) {
+            const slim = {
+              name: payload.name,
+              code: payload.code,
+              instructor: payload.instructor,
+              description: payload.description,
+              created_by: profile?.id || null
+            };
+            const r2 = await supabase.from('subjects').insert(slim);
+            if (r2.error) throw r2.error;
+          }
+          showToast('تمت الإضافة.', 'success');
         }
-        showToast('تم حفظ المادة بنجاح.', 'success');
         closeForm();
         await loadSubjects();
       });
-      await handler();
     }
+
+    async function deleteSubject(id) {
+      if (!id || !confirm('حذف المادة؟ قد تُحذف معها الملفات المرتبطة حسب إعدادات القاعدة.')) return;
+      try {
+        const { error } = await supabase.from('subjects').delete().eq('id', id);
+        if (error) throw error;
+        showToast('تم الحذف.', 'success');
+        await loadSubjects();
+      } catch (err) {
+        showToast(err?.message || 'تعذر الحذف.', 'error');
+      }
+    }
+
     init();
   </script>
-  <script type="module" src="../assets/js/admin-subjects-visibility.js?v=1"></script>
+  <script type="module" src="/assets/js/admin-subjects-visibility.js?v=2"></script>
 </body>
 </html>
