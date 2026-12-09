@@ -135,7 +135,7 @@ Deno.serve(async (req) => {
 
     const { data: row, error: codeErr } = await admin
       .from('student_codes')
-      .select('id, full_name, role, linked_user_id, is_active, device_id, device_ids, gender')
+      .select('id, full_name, role, linked_user_id, is_active, device_id, device_ids, gender, max_devices')
       .eq('code_norm', code)
       .maybeSingle();
 
@@ -164,15 +164,22 @@ Deno.serve(async (req) => {
       bound = row.device_id ? [String(row.device_id)] : [];
     }
 
-    const maxDevices = role === 'admin' ? 1 : 2;
-    const alreadyBound = deviceId && bound.includes(deviceId);
+    // حد الأجهزة: من عمود max_devices (الأدمن يحدده)، مع افتراضي آمن
+    let maxDevices = 2;
+    const rawMax = Number((row as { max_devices?: number | null }).max_devices);
+    if (Number.isFinite(rawMax) && rawMax >= 1) {
+      maxDevices = Math.min(10, Math.floor(rawMax));
+    } else if (role === 'admin') {
+      maxDevices = 1;
+    }
+    const alreadyBound = !!(deviceId && bound.includes(deviceId));
     if (deviceId && !alreadyBound && bound.length >= maxDevices) {
       return jsonResponse({
         ok: false,
         error:
-          role === 'admin'
+          maxDevices <= 1
             ? 'هذا الحساب مربوط بجهاز آخر. اطلب إعادة ضبط الأجهزة من الإدارة.'
-            : 'وصلت للحد الأقصى للأجهزة (جهازين). اطلب إعادة ضبط الأجهزة من الإدارة.'
+            : ('وصلت للحد الأقصى للأجهزة (' + maxDevices + '). اطلب إعادة ضبط الأجهزة من الإدارة.')
       });
     }
 
