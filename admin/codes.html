@@ -7,8 +7,8 @@
   <script>document.documentElement.classList.add('admin-auth-pending')</script>
   <title>كودات الطلاب | لوحة الإدارة</title>
   <link rel="stylesheet" href="/comando-cairo.css?v=3" />
-  <link rel="stylesheet" href="/assets/css/main.css?v=codes-fix-3" />
-  <link rel="stylesheet" href="/assets/css/neutral-theme.css?v=codes-fix-3" />
+  <link rel="stylesheet" href="/assets/css/main.css?v=codes-devices-1" />
+  <link rel="stylesheet" href="/assets/css/neutral-theme.css?v=codes-devices-1" />
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     .codes-grid{display:grid;grid-template-columns:1fr;gap:12px}
@@ -67,7 +67,7 @@
   <main class="page" style="padding-bottom:32px">
     <div class="container page-content">
       <h1 class="codes-title mb-2">إدارة كودات الطلاب</h1>
-      <p class="text-sm text-muted mb-3">الدخول للمنصة بالكود الجامعي فقط. أضف الكود يدويًا أو ارفع ملف Excel/CSV.</p>
+      <p class="text-sm text-muted mb-3">الدخول للمنصة بالكود الجامعي فقط. أضف الكود يدويًا أو ارفع ملف Excel/CSV. تقدر تحدد عدد الأجهزة لكل كود وتعدّله من القائمة.</p>
       <div class="counts-row" aria-live="polite">
         <span class="count-chip">إجمالي: <strong id="count-total">—</strong></span>
         <span class="count-chip">النشطة: <strong id="count-active">—</strong></span>
@@ -82,6 +82,7 @@
             <div class="form-group"><label class="form-label" for="full_name">اسم الطالب *</label><input class="form-input" type="text" id="full_name" required autocomplete="off" placeholder="الاسم كامل" /></div>
             <div class="form-group"><label class="form-label" for="role">الصلاحية</label><select class="form-select" id="role"><option value="student" selected>طالب</option><option value="moderator">مشرف</option><option value="admin">أدمن</option></select></div>
             <div class="form-group"><label class="form-label" for="gender">الجنس</label><select class="form-select" id="gender"><option value="" selected>يتحدد تلقائي من الاسم</option><option value="male">شب (ذكر)</option><option value="female">شابة (أنثى)</option></select></div>
+            <div class="form-group"><label class="form-label" for="max_devices">عدد الأجهزة المسموح</label><input class="form-input" type="number" id="max_devices" min="1" max="10" value="2" inputmode="numeric" /><p class="text-xs text-muted" style="margin:4px 0 0">من 1 إلى 10. تقدر تعدّله بعدين من القائمة.</p></div>
             <button type="submit" class="btn btn-primary btn-block" id="add-btn">حفظ الكود</button>
           </form>
           <div class="codes-card">
@@ -110,8 +111,8 @@
           <input type="search" id="search" class="form-input mb-2" placeholder="ابحث باسم أو كود..." autocomplete="off" />
           <div class="codes-table-wrap codes-desktop-only">
             <table class="codes-table">
-              <thead><tr><th>الاسم</th><th>الكود</th><th>الصلاحية</th><th>الجنس</th><th>الحالة</th><th>إجراءات</th></tr></thead>
-              <tbody id="codes-list"><tr><td colspan="6"><div class="skeleton-card"><div class="skeleton skeleton-title"></div></div></td></tr></tbody>
+              <thead><tr><th>الاسم</th><th>الكود</th><th>الصلاحية</th><th>الجنس</th><th>الأجهزة</th><th>الحالة</th><th>إجراءات</th></tr></thead>
+              <tbody id="codes-list"><tr><td colspan="7"><div class="skeleton-card"><div class="skeleton skeleton-title"></div></div></td></tr></tbody>
             </table>
           </div>
           <div class="codes-mobile-list" id="codes-mobile" aria-live="polite"><div class="skeleton-card"><div class="skeleton skeleton-title"></div></div></div>
@@ -123,6 +124,6 @@
       </div>
     </div>
   </main>
-  <script type="module" src="../assets/js/admin-codes.js?v=codes-fix-3"></script>
+  <script type="module" src="../assets/js/admin-codes.js?v=codes-devices-1"></script>
 </body>
 </html>
