@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <style>html.admin-auth-pending body{visibility:hidden!important}</style>
+  <script>document.documentElement.classList.add('admin-auth-pending');setTimeout(function(){document.documentElement.classList.remove('admin-auth-pending');},5000);</script>
+  <title>الفرق الدراسية | COMANDO</title>
+  <link rel="stylesheet" href="/assets/css/main.css?v=cohort-1" />
+  <link rel="stylesheet" href="/assets/css/neutral-theme.css?v=cohort-1" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="container">
+      <a href="/admin/index.html" class="logo">
+        <span data-icon="chevronLeft" style="display:flex;width:24px;height:24px"></span>
+        <span>الفرق الدراسية</span>
+      </a>
+    </div>
+  </header>
+  <main class="page" style="padding-bottom:24px">
+    <div class="container page-content">
+      <p class="text-sm text-muted mb-3">كل فرقة لها مواد وإعلانات وكودات طلاب منفصلة. الفرقة الأولى فيها البيانات الحالية. الفرق الجديدة بتبدأ فاضية.</p>
+      <div id="super-only" class="hidden">
+        <div class="card mb-3">
+          <h3 class="card-title mb-2">إضافة فرقة</h3>
+          <form id="add-form" class="flex gap-1" style="flex-wrap:wrap;align-items:flex-end">
+            <div class="form-group" style="flex:2;min-width:160px;margin:0">
+              <label class="form-label">اسم الفرقة</label>
+              <input type="text" id="name" class="form-input" required placeholder="مثال: الفرقة الخامسة" />
+            </div>
+            <div class="form-group" style="flex:1;min-width:100px;margin:0">
+              <label class="form-label">الترتيب</label>
+              <input type="number" id="sort_order" class="form-input" value="5" min="1" />
+            </div>
+            <button type="submit" class="btn btn-primary">إضافة</button>
+          </form>
+        </div>
+      </div>
+      <div id="list"><div class="skeleton-card"><div class="skeleton skeleton-title"></div></div></div>
+      <p id="not-super" class="card text-muted hidden">الصفحة دي لـ السوبر أدمن فقط. لو أنت أدمن فرقة، بتدير فرقتك من المواد والكودات.</p>
+    </div>
+  </main>
+  <script type="module">
+    import { supabase } from '/assets/js/supabase.js';
+    import { protectAdminPage } from '/assets/js/auth.js';
+    import { escapeHtml, showEmpty, showError, showToast, initIcons } from '/assets/js/utils.js';
+    import { getMyProfileCohort } from '/assets/js/cohort.js';
+
+    async function init() {
+      const result = await protectAdminPage();
+      if (!result) return;
+      document.documentElement.classList.remove('admin-auth-pending');
+      initIcons();
+      const me = await getMyProfileCohort().catch(() => null);
+      if (!me?.isSuper) {
+        document.getElementById('not-super').classList.remove('hidden');
+        document.getElementById('list').classList.add('hidden');
+        return;
+      }
+      document.getElementById('super-only').classList.remove('hidden');
+      document.getElementById('add-form').addEventListener('submit', onAdd);
+      await load();
+    }
+
+    async function load() {
+      const el = document.getElementById('list');
+      try {
+        const { data, error } = await supabase.from('cohorts').select('*').order('sort_order', { ascending: true });
+        if (error) throw error;
+        if (!data?.length) { showEmpty(el, 'لا توجد فرق.'); return; }
+        el.innerHTML = data.map((c) => `
+          <div class="card mb-2">
+            <div class="flex justify-between items-center flex-wrap gap-1">
+              <div>
+                <h3 class="card-title">${escapeHtml(c.name)}</h3>
+                <div class="card-meta">
+                  <span class="badge">${escapeHtml(c.slug)}</span>
+                  ${c.is_default ? '<span class="badge badge-success">افتراضي</span>' : ''}
+                  <span class="badge ${c.is_active ? 'badge-success' : 'badge-warning'}">${c.is_active ? 'نشطة' : 'موقوفة'}</span>
+                </div>
+              </div>
+              <div class="flex gap-1">
+                <button type="button" class="btn btn-sm btn-secondary" data-toggle="${c.id}" data-active="${c.is_active ? '1' : '0'}">${c.is_active ? 'إيقاف' : 'تفعيل'}</button>
+              </div>
+            </div>
+          </div>`).join('');
+        el.querySelectorAll('[data-toggle]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const id = btn.getAttribute('data-toggle');
+            const next = btn.getAttribute('data-active') !== '1';
+            const { error } = await supabase.from('cohorts').update({ is_active: next }).eq('id', id);
+            if (error) showToast(error.message, 'error');
+            else { showToast(next ? 'اتفعّلت' : 'اتوقفت', 'success'); load(); }
+          });
+        });
+      } catch (err) {
+        showError(el, err?.message || 'تعذر التحميل. نفّذ multi_cohort.sql');
+      }
+    }
+
+    async function onAdd(e) {
+      e.preventDefault();
+      const name = document.getElementById('name').value.trim();
+      const sort_order = Number(document.getElementById('sort_order').value) || 5;
+      if (!name) return;
+      const slug = 'year-' + Date.now().toString(36);
+      const { error } = await supabase.from('cohorts').insert({ name, slug, sort_order, is_active: true, is_default: false });
+      if (error) showToast(error.message, 'error');
+      else {
+        showToast('تمت إضافة الفرقة', 'success');
+        document.getElementById('name').value = '';
+        await load();
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
