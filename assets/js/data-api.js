@@ -74,7 +74,7 @@ function isLectureMaterialType(type) {
   return !excluded.has(t);
 }
 
-async function getVisibleSubjectIdSet() {
+export async function getVisibleSubjectIdSet() {
   try {
     const rows = await selectSafe(
       'subjects',
@@ -88,7 +88,7 @@ async function getVisibleSubjectIdSet() {
   }
 }
 
-async function filterByVisibleSubjects(rows) {
+export async function filterByVisibleSubjects(rows) {
   const list = rows || [];
   if (!list.length) return list;
   const ids = await getVisibleSubjectIdSet();
@@ -113,13 +113,15 @@ export async function fetchAnnouncements(limit = 40) {
   const rows = await selectSafe(
     'announcements',
     'id, title, content, body, importance, priority, is_pinned, is_published, publish_at, expires_at, subject_id, created_at',
-    { order: 'created_at', ascending: false, limit }
+    { order: 'created_at', ascending: false, limit: Math.max(limit, 40) }
   );
-  return rows.filter(isVisibleRow).sort((a, b) => {
+  // إخفاء إعلانات المواد المخفية؛ الإعلانات العامة (بدون مادة) تفضل ظاهرة
+  const visible = await filterByVisibleSubjects(rows.filter(isVisibleRow));
+  return visible.sort((a, b) => {
     const pin = Number(!!b.is_pinned) - Number(!!a.is_pinned);
     if (pin) return pin;
     return new Date(b.created_at || 0) - new Date(a.created_at || 0);
-  });
+  }).slice(0, limit);
 }
 
 export async function fetchMaterials(limit = 40) {
@@ -157,13 +159,13 @@ export async function fetchLectureFeed(limit = 20) {
   const [matsResult, lecResult] = await Promise.all([
     selectSafe(
       'materials',
-      'id, title, subject_id, material_type, file_type, created_at, is_published, publish_at, is_active, is_pinned',
-      { order: 'created_at', ascending: false, limit: Math.max(limit * 4, 30) }
+      'id, title, subject_id, material_type, file_type, created_at, is_published, publish_at',
+      { order: 'created_at', ascending: false, limit: Math.max(limit, 30) }
     ).catch(() => []),
     selectSafe(
       'lectures',
-      'id, title, subject_id, lecture_number, lecture_date, published_at, created_at, is_published, is_active',
-      { order: 'created_at', ascending: false, limit }
+      'id, title, subject_id, lecture_number, lecture_date, created_at, is_published',
+      { order: 'created_at', ascending: false, limit: Math.max(limit, 30) }
     ).catch(() => [])
   ]);
 
@@ -171,50 +173,59 @@ export async function fetchLectureFeed(limit = 20) {
     .filter(isVisibleRow)
     .filter((m) => isLectureMaterialType(m.material_type));
   let lectureRows = (lecResult || []).filter(isVisibleRow);
+
   materialLectures = await filterByVisibleSubjects(materialLectures);
   lectureRows = await filterByVisibleSubjects(lectureRows);
 
-  const subjectIds = [
-    ...new Set([...lectureRows, ...materialLectures].map((x) => x.subject_id).filter(Boolean))
-  ];
-  const names = await fetchSubjectNames(subjectIds);
+  const merged = [
+    ...materialLectures.map((m) => ({ ...m, _kind: 'material' })),
+    ...lectureRows.map((l) => ({ ...l, _kind: 'lecture' }))
+  ].sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
 
-  return [
-    ...lectureRows.map((lec) => ({
-      key: 'lec-' + lec.id,
-      title: lec.title || 'محاضرة',
-      subject: names[lec.subject_id] || '',
-      created_at: lec.published_at || lec.created_at,
-      href: `/lecture-details.html?id=${encodeURIComponent(lec.id)}`
-    })),
-    ...materialLectures.map((m) => ({
-      key: 'mat-' + m.id,
-      title: m.title || 'محاضرة',
-      subject: names[m.subject_id] || m.file_type || '',
-      created_at: m.created_at,
-      href: m.subject_id
-        ? `/subject-details.html?id=${encodeURIComponent(m.subject_id)}`
-        : '/subjects.html'
-    }))
-  ]
-    .sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0))
-    .slice(0, limit);
+  return merged.slice(0, limit);
 }
 
 export async function fetchSubjectNames(ids) {
-  if (!ids || !ids.length) return {};
-  const unique = [...new Set(ids.filter(Boolean))];
-  if (!unique.length) return {};
+  const list = [...new Set((ids || []).filter(Boolean))];
+  if (!list.length) return {};
   try {
-    const { data, error } = await withTimeout(
-      supabase.from('subjects').select('id, name').in('id', unique),
-      QUERY_MS,
-      'subject-names'
-    );
+    const { data, error } = await supabase.from('subjects').select('id, name').in('id', list);
     if (error) throw error;
-    return Object.fromEntries((data || []).map((s) => [s.id, s.name]));
-  } catch (err) {
-    console.warn('[data-api] fetchSubjectNames:', err?.message || err);
+    const map = {};
+    (data || []).forEach((s) => {
+      map[s.id] = s.name;
+    });
+    return map;
+  } catch {
     return {};
   }
+}
+
+/** واجبات لها معاد تسليم — مع إخفاء مواد مخفية */
+export async function fetchAssignmentsDue(limit = 30) {
+  let rows = [];
+  try {
+    rows = await selectSafe(
+      'materials',
+      'id, title, subject_id, material_type, due_at, is_delivered, is_published, publish_at, created_at',
+      { order: 'due_at', ascending: true, limit: Math.max(limit, 40) }
+    );
+  } catch {
+    rows = await selectSafe(
+      'materials',
+      'id, title, subject_id, material_type, due_at, is_delivered, is_published, created_at',
+      { order: 'created_at', ascending: false, limit: 80 }
+    );
+  }
+  const filtered = (rows || []).filter((m) => {
+    if (!isVisibleRow(m)) return false;
+    if (m.is_delivered) return false;
+    const t = String(m.material_type || '').toLowerCase();
+    if (t && t !== 'assignment') return false;
+    return !!m.due_at;
+  });
+  const visible = await filterByVisibleSubjects(filtered);
+  return visible
+    .sort((a, b) => new Date(a.due_at || 0) - new Date(b.due_at || 0))
+    .slice(0, limit);
 }
