@@ -6,7 +6,7 @@ import { escapeHtml, showToast } from './utils.js';
 
 function resolveMax(r) {
   const n = Number(r && r.max_devices);
-  if (Number.isFinite(n) && n >= 1) return Math.min(10, Math.floor(n));
+  if (Number.isFinite(n) && n >= 1) return Math.min(2000000, Math.floor(n));
   if (String((r && r.role) || '').toLowerCase() === 'admin') return 1;
   return 2;
 }
@@ -23,7 +23,7 @@ function cellHtml(r) {
   const used = boundCount(r);
   return (
     '<div class="max-dev-cell" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">' +
-      '<input type="number" class="form-input max-devices-input" min="1" max="10" value="' +
+      '<input type="number" class="form-input max-devices-input" min="1" max="2000000" value="' +
       max +
       '" data-id="' +
       escapeHtml(r.id) +
@@ -83,7 +83,7 @@ document.addEventListener('change', async (e) => {
   if (!id) return;
   let n = parseInt(String(input.value || ''), 10);
   if (!Number.isFinite(n) || n < 1) n = 1;
-  if (n > 10) n = 10;
+  if (n > 2000000) n = 2000000;
   input.value = String(n);
   input.disabled = true;
   try {
@@ -115,7 +115,7 @@ document.getElementById('add-form')?.addEventListener(
     const code = codeEl ? String(codeEl.value || '').trim() : '';
     let max = maxEl ? parseInt(String(maxEl.value || '2'), 10) : 2;
     if (!Number.isFinite(max) || max < 1) max = 2;
-    if (max > 10) max = 10;
+    if (max > 2000000) max = 2000000;
     if (!code) return;
     setTimeout(async () => {
       try {
