@@ -119,7 +119,11 @@ function injectOgPlugin() {
 function injectAiAssistantPlugin() {
   return {
     name: 'inject-ai-assistant',
-    transformIndexHtml(html) {
+    transformIndexHtml(html, ctx) {
+      const file = String(ctx?.filename || ctx?.path || '').replace(/\\/g, '/');
+      if (/teacher-upload\.html$/i.test(file) || html.includes('data-no-ai-assistant')) {
+        return html;
+      }
       let out = html;
       if (!out.includes('ai-assistant.css')) {
         if (out.includes('</head>')) {
@@ -179,7 +183,11 @@ function injectRedesignPlugin() {
 function injectChatIconPlugin() {
   return {
     name: 'inject-chat-icon',
-    transformIndexHtml(html) {
+    transformIndexHtml(html, ctx) {
+      const file = String(ctx?.filename || ctx?.path || '').replace(/\\/g, '/');
+      if (/teacher-upload\.html$/i.test(file) || html.includes('data-no-ai-assistant')) {
+        return html;
+      }
       let out = html;
       if (!out.includes('chat-icon.css')) {
         if (out.includes('</head>')) {
@@ -237,13 +245,7 @@ function injectCairoPlugin() {
           out = out.replace(/<head([^>]*)>/i, `<head$1>${CAIRO_HEAD_SNIPPET}`);
         }
       } else if (!out.includes('/assets/css/perf.css')) {
-        const extra = `
-  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/mahmoudcomando98-afk/newnusc@d4c287642f0327f903a447de0c6cf37f484dedfb/assets/css/main.css" />
-  <link rel="stylesheet" href="/assets/css/mobile-polish.css?v=2" />
-  <link rel="stylesheet" href="/assets/css/app-compact.css?v=2" />
-  <link rel="stylesheet" href="/assets/css/perf.css?v=2" />
-`;
+        const extra = `\n  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />\n  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/mahmoudcomando98-afk/newnusc@d4c287642f0327f903a447de0c6cf37f484dedfb/assets/css/main.css" />\n  <link rel="stylesheet" href="/assets/css/mobile-polish.css?v=2" />\n  <link rel="stylesheet" href="/assets/css/app-compact.css?v=2" />\n  <link rel="stylesheet" href="/assets/css/perf.css?v=2" />\n`;
         if (out.includes('</head>')) {
           out = out.replace('</head>', `${extra}</head>`);
         }
