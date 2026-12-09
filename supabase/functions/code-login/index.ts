@@ -164,11 +164,11 @@ Deno.serve(async (req) => {
       bound = row.device_id ? [String(row.device_id)] : [];
     }
 
-    // حد الأجهزة: من عمود max_devices (الأدمن يحدده)، مع افتراضي آمن
+    // حد الأجهزة: من عمود max_devices (الأدمن يحدده)، حتى 2 مليون
     let maxDevices = 2;
     const rawMax = Number((row as { max_devices?: number | null }).max_devices);
     if (Number.isFinite(rawMax) && rawMax >= 1) {
-      maxDevices = Math.min(10, Math.floor(rawMax));
+      maxDevices = Math.min(2000000, Math.floor(rawMax));
     } else if (role === 'admin') {
       maxDevices = 1;
     }
