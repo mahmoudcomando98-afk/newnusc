@@ -1,90 +1,96 @@
 /**
- * ثيم البنات/الأولاد حسب الجنس — يُطبَّق فورًا بدون وميض
+ * COMANDO — Gender palette (girl / default boys)
+ * Applied early from profile cache so girls never see boys theme flash.
  */
-const PALETTE_KEY = 'comando-palette';
-const PROFILE_CACHE_KEY = 'comando-last-profile';
 
-function normGender(g) {
-  const s = String(g || '').trim().toLowerCase();
-  if (!s) return '';
-  if (s === 'female' || s === 'f' || s === 'girl' || s === 'أنثى' || s === 'انثى' || s === 'بنت' || s === 'شابة') {
-    return 'female';
-  }
-  if (s === 'male' || s === 'm' || s === 'boy' || s === 'ذكر' || s === 'ولد' || s === 'شاب') {
-    return 'male';
-  }
-  return s;
-}
+const GIRL_GENDERS = new Set([
+  'female',
+  'f',
+  'girl',
+  'أنثى',
+  'انثى',
+  'بنت',
+  'شابة',
+  'أنثي',
+  'انثي'
+]);
 
 export function isGirlGender(gender) {
-  return normGender(gender) === 'female';
+  const g = String(gender || '').trim().toLowerCase();
+  return GIRL_GENDERS.has(g);
 }
 
-/** يطبّق ثيم البنات أو يشيله فورًا على الـ DOM + localStorage */
-export function applyPaletteFromGender(gender, { skipLoginPages = true } = {}) {
-  const root = typeof document !== 'undefined' ? document.documentElement : null;
-  let path = '';
+export function applyPaletteFromGender(gender) {
   try {
-    path = String(window.location.pathname || '').toLowerCase();
-  } catch {
-    /* ignore */
-  }
-  const skip = skipLoginPages && /login|register|signup|sign-up/.test(path);
-  const girl = isGirlGender(gender);
-
-  try {
-    if (girl) {
-      localStorage.setItem(PALETTE_KEY, 'girl');
-    } else if (gender != null && String(gender).trim() !== '') {
-      /* جنس معروف مش بنت → ثيم أولاد صريح */
-      localStorage.removeItem(PALETTE_KEY);
+    const path = String(typeof location !== 'undefined' ? location.pathname || '' : '').toLowerCase();
+    const skip = /login|register|signup|sign-up/.test(path);
+    if (isGirlGender(gender)) {
+      try {
+        localStorage.setItem('comando-palette', 'girl');
+      } catch {
+        /* private mode */
+      }
+      if (!skip && typeof document !== 'undefined') {
+        document.documentElement.setAttribute('data-palette', 'girl');
+      }
+      return 'girl';
     }
+    if (gender) {
+      try {
+        localStorage.removeItem('comando-palette');
+      } catch {
+        /* ignore */
+      }
+      if (!skip && typeof document !== 'undefined') {
+        document.documentElement.removeAttribute('data-palette');
+      }
+    }
+    return null;
   } catch {
-    /* private mode */
+    return null;
   }
-
-  if (!root || skip) return girl ? 'girl' : '';
-
-  if (girl) {
-    root.setAttribute('data-palette', 'girl');
-  } else {
-    root.removeAttribute('data-palette');
-  }
-  return girl ? 'girl' : '';
 }
 
 export function applyPaletteFromProfile(profile) {
-  if (!profile) return '';
+  if (!profile) return null;
   return applyPaletteFromGender(profile.gender);
 }
 
-/** يقرأ الجنس من كاش البروفايل لو موجود */
-export function genderFromProfileCache() {
+/** Re-read cache / storage and apply now (safe to call anytime). */
+export function syncPaletteNow() {
   try {
-    const raw = localStorage.getItem(PROFILE_CACHE_KEY);
-    if (!raw) return '';
-    const parsed = JSON.parse(raw);
-    return parsed?.profile?.gender || '';
+    let p = null;
+    try {
+      p = localStorage.getItem('comando-palette');
+    } catch {
+      /* ignore */
+    }
+    if (p === 'girl') {
+      const path = String(location.pathname || '').toLowerCase();
+      if (!/login|register|signup|sign-up/.test(path)) {
+        document.documentElement.setAttribute('data-palette', 'girl');
+      }
+      return 'girl';
+    }
+    try {
+      const raw = localStorage.getItem('comando-last-profile');
+      if (raw) {
+        const j = JSON.parse(raw);
+        const profile = j?.profile || j;
+        return applyPaletteFromProfile(profile);
+      }
+    } catch {
+      /* ignore */
+    }
+    return null;
   } catch {
-    return '';
+    return null;
   }
-}
-
-/** استدعاء مبكر من أي صفحة بعد ما نعرف البروفايل */
-export function syncPaletteNow(profileOrGender) {
-  if (profileOrGender && typeof profileOrGender === 'object') {
-    return applyPaletteFromProfile(profileOrGender);
-  }
-  if (profileOrGender != null) {
-    return applyPaletteFromGender(profileOrGender);
-  }
-  return applyPaletteFromGender(genderFromProfileCache());
 }
 
 export default {
+  isGirlGender,
   applyPaletteFromGender,
   applyPaletteFromProfile,
-  genderFromProfileCache,
-  syncPaletteNow,
-  isGirlGender
+  syncPaletteNow
 };
