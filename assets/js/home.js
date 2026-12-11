@@ -88,11 +88,11 @@ function setupPushBanner(userId) {
   const setDeniedHelp = () => {
     banner.classList.remove('hidden');
     btn.disabled = false;
-    btn.textContent = 'شرح التفعيل';
+    btn.textContent = 'تفعيل';
     const help = banner.querySelector('.push-enable-inner p');
     if (help) {
       help.textContent =
-        'المتصفح رافض الإشعارات. من إعدادات الموقع اسمح بالإشعارات، بعدين ارجع هنا واضغط تفعيل. Chrome: القفل بجانب الرابط → الإشعارات → سماح.';
+        'الإشعارات مرفوضة أو مغلقة. اضغط تفعيل لطلب الإذن؛ وإذا كان المتصفح رافضًا، اسمح بالإشعارات من إعدادات الموقع أو التطبيق، بعدين ارجع واضغط تفعيل. Chrome: القفل بجانب الرابط → الإشعارات → سماح.';
     }
   };
   import('./push.js')
@@ -107,27 +107,28 @@ function setupPushBanner(userId) {
         banner.classList.add('hidden');
         return;
       }
-      if (perm === 'denied') {
-        setDeniedHelp();
-        btn.onclick = () => setDeniedHelp();
-        return;
-      }
-      banner.classList.remove('hidden');
-      btn.disabled = false;
-      btn.textContent = 'تفعيل';
-      btn.addEventListener('click', async () => {
+      const requestPush = async () => {
         btn.disabled = true;
         btn.textContent = '...';
-        const res = await m.enablePushFromUserGesture(userId);
-        if (res.ok) {
-          banner.classList.add('hidden');
-          try {
-            const { showToast } = await import('./utils.js');
-            showToast('سيتم ارسال الاشعارات المهمه اليك', 'success');
-          } catch {}
-        } else if (res.reason === 'denied') {
-          setDeniedHelp();
-        } else {
+        try {
+          const res = await m.enablePushFromUserGesture(userId);
+          if (res.ok) {
+            banner.classList.add('hidden');
+            try {
+              const { showToast } = await import('./utils.js');
+              showToast('سيتم ارسال الاشعارات المهمه اليك', 'success');
+            } catch {}
+          } else if (res.reason === 'denied') {
+            setDeniedHelp();
+          } else {
+            btn.disabled = false;
+            btn.textContent = 'تفعيل';
+            try {
+              const { showToast } = await import('./utils.js');
+              showToast('تعذر التفعيل. جرّب من Chrome وحدّث الصفحة.', 'error');
+            } catch {}
+          }
+        } catch {
           btn.disabled = false;
           btn.textContent = 'تفعيل';
           try {
@@ -135,7 +136,17 @@ function setupPushBanner(userId) {
             showToast('تعذر التفعيل. جرّب من Chrome وحدّث الصفحة.', 'error');
           } catch {}
         }
-      });
+      };
+
+      if (perm === 'denied') {
+        setDeniedHelp();
+        btn.onclick = requestPush;
+        return;
+      }
+      banner.classList.remove('hidden');
+      btn.disabled = false;
+      btn.textContent = 'تفعيل';
+      btn.onclick = requestPush;
     })
     .catch(() => {});
 }
