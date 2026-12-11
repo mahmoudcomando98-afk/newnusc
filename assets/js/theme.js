@@ -50,7 +50,6 @@ function updateToggleButton(t) {
   btn.setAttribute('aria-label', isDark ? 'الوضع النهاري' : 'الوضع الليلي');
   btn.title = isDark ? 'الوضع النهاري' : 'الوضع الليلي';
   btn.dataset.theme = t;
-  // text via CSS ::after when possible; fallback emoji without layout thrash
   if (btn.textContent !== (isDark ? '☀️' : '🌙')) {
     btn.textContent = isDark ? '☀️' : '🌙';
   }
@@ -86,11 +85,9 @@ function applyTheme(theme, { animate = false } = {}) {
 
   if (animate) {
     root.classList.add('theme-switching');
-    // double rAF: wait until browser is ready to paint
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
         paint();
-        // remove class after one frame so no long transition work
         requestAnimationFrame(() => {
           root.classList.remove('theme-switching');
         });
@@ -110,7 +107,6 @@ function ensureToggle() {
   btn.type = 'button';
   btn.id = 'theme-toggle-btn';
   btn.setAttribute('aria-label', 'تبديل الوضع');
-  // prevent double-fires while switching
   let busy = false;
   btn.addEventListener('click', (e) => {
     e.preventDefault();
@@ -118,7 +114,6 @@ function ensureToggle() {
     busy = true;
     const next = currentTheme() === 'dark' ? 'light' : 'dark';
     applyTheme(next, { animate: true });
-    // unlock quickly — don't block user
     setTimeout(() => {
       busy = false;
     }, 220);
@@ -127,7 +122,6 @@ function ensureToggle() {
   updateToggleButton(currentTheme());
 }
 
-// Apply once from stored preference — no animation on first paint
 applyTheme(currentTheme(), { animate: false });
 
 if (document.readyState === 'loading') {
@@ -135,3 +129,28 @@ if (document.readyState === 'loading') {
 } else {
   ensureToggle();
 }
+
+/* ثيم البنات من الكاش فور التحميل */
+(function syncGirlPaletteEarly() {
+  try {
+    let p = localStorage.getItem('comando-palette');
+    if (p !== 'girl') {
+      const raw = localStorage.getItem('comando-last-profile');
+      if (raw) {
+        const j = JSON.parse(raw);
+        const g = String(j?.profile?.gender || '').toLowerCase();
+        if (['female', 'f', 'girl', 'أنثى', 'انثى', 'بنت', 'شابة'].includes(g)) {
+          p = 'girl';
+          localStorage.setItem('comando-palette', 'girl');
+        }
+      }
+    }
+    const path = String(location.pathname || '').toLowerCase();
+    const skip = /login|register|signup|sign-up/.test(path);
+    if (p === 'girl' && !skip) {
+      document.documentElement.setAttribute('data-palette', 'girl');
+    }
+  } catch {
+    /* ignore */
+  }
+})();
