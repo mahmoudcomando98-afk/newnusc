@@ -81,6 +81,51 @@ async function init() {
   }
 }
 
+function deniedInstructions() {
+  const ua = String(navigator.userAgent || '').toLowerCase();
+  const isAndroid = /android/.test(ua);
+  const isIOS =
+    /iphone|ipad|ipod/.test(ua) ||
+    (navigator.platform === 'MacIntel' && Number(navigator.maxTouchPoints || 0) > 1);
+  const isEdge = /edg/.test(ua);
+  const isFirefox = /firefox|fxios/.test(ua);
+  const isSafari = /safari/.test(ua) && !/chrome|chromium|android|edg/.test(ua);
+  const browserName = isEdge ? 'Microsoft Edge' : isFirefox ? 'Firefox' : isSafari ? 'Safari' : 'Chrome';
+  let standalone = false;
+  try { standalone = window.matchMedia('(display-mode: standalone)').matches; } catch {}
+  let nativeApp = standalone;
+  try { nativeApp = nativeApp || Boolean(window.Capacitor?.isNativePlatform?.()) || Boolean(window.NUSCNative?.isNative?.()); } catch {}
+
+  const intro = 'الإشعارات مرفوضة أو مغلقة. لازم تسمح بالإشعارات من إعدادات الموقع أو التطبيق.';
+  const retry = 'بعدين ارجع للموقع؛ التطبيق هيحاول يكمل تلقائيًا، أو اضغط تفعيل.';
+
+  if (isAndroid) {
+    return intro + ' Android: افتح إعدادات ' + browserName + ' → الإشعارات وشغّلها. جوّه المتصفح: ⋮ → الإعدادات → إعدادات الموقع → الإشعارات → ابحث عن الموقع → سماح. بعض الهواتف: إعدادات الهاتف → التطبيقات → ' + browserName + ' → الإشعارات → السماح. ' + retry;
+  }
+
+  if (isIOS) {
+    return intro + ' iPhone / iPad: الإعدادات → الإشعارات، اختر ' + browserName + ' أو COMANDO واسمح. بداخل ' + browserName + ': الإعدادات → ' + browserName + ' → الإشعارات، واسمح لهذا الموقع/التطبيق. إذا الموقع مثبت على الشاشة الرئيسية: الإعدادات → الإشعارات → COMANDO → السماح. ' + retry;
+  }
+
+  if (nativeApp) {
+    return intro + ' التطبيق المثبت: افتح إعدادات الجهاز → الإشعارات → COMANDO / ' + browserName + ' → السماح. بداخل التطبيق اسمح بالإشعارات لهذا الموقع أو التطبيق. ' + retry;
+  }
+
+  if (isFirefox) {
+    return intro + ' Firefox: افتح الإعدادات → الخصوصية والحماية / الأذونات → الإشعارات، احذف هذا الموقع من المحظورين أو اسمح له. وتأكد من إشعارات Firefox في إعدادات النظام. ' + retry;
+  }
+
+  if (isEdge) {
+    return intro + ' Edge: القفل بجانب الرابط → الإشعارات → سماح. أو Edge → الإعدادات → Cookies وأذونات الموقع → الإشعارات → اسمح للموقع؛ والسماح بإشعارات Edge في إعدادات النظام. ' + retry;
+  }
+
+  if (isSafari) {
+    return intro + ' Safari: الإعدادات → Safari → الإشعارات، ابحث عن الموقع واسمح. وتأكد من إعدادات النظام → الإشعارات → Safari. ' + retry;
+  }
+
+  return intro + ' Browser: القفل بجانب الرابط → الإشعارات → سماح. تأكد كمان من إعدادات ' + browserName + ' → الإشعارات + إشعارات النظام. ' + retry;
+}
+
 function setupPushBanner(userId) {
   const banner = document.getElementById('push-enable-banner');
   const btn = document.getElementById('enable-push-btn');
@@ -93,8 +138,7 @@ function setupPushBanner(userId) {
     btn.setAttribute('aria-describedby', 'push-enable-help');
     const help = banner.querySelector('.push-enable-inner p');
     if (help) {
-      help.textContent =
-        'الإشعارات مرفوضة أو مغلقة. لازم تسمح بالإشعارات من إعدادات الموقع أو التطبيق. Android Chrome: ⋮ → الإعدادات → الموقع → الإشعارات، أو إعدادات الهاتف → التطبيقات → Chrome → الإشعارات → السماح. iPhone / iPad: الإعدادات → الإشعارات، أو الإعدادات → Safari → الإشعارات، ثم اسمح لهذا الموقع/التطبيق. Browser: القفل بجانب الرابط → الإشعارات → سماح. بعدين ارجع واضغط تفعيل.';
+      help.textContent = deniedInstructions();
       help.classList.add('push-enable-help--denied');
       help.setAttribute('role', 'alert');
     }
@@ -119,6 +163,54 @@ function setupPushBanner(userId) {
         banner.classList.add('hidden');
         return;
       }
+      let permissionSyncing = false;
+      const resetActivation = () => {
+        btn.disabled = false;
+        btn.textContent = 'تفعيل';
+      };
+      const syncPermission = async () => {
+        if (permissionSyncing) return;
+        permissionSyncing = true;
+        try {
+          const perm = m.notificationPermission();
+          if (perm === 'granted') {
+            const res = await m.initPushNotifications(userId, { welcome: false, requestPermission: false });
+            if (res?.ok) {
+              banner.classList.add('hidden');
+              try {
+                const { showToast } = await import('./utils.js');
+                showToast('تم تفعيل الإشعارات', 'success');
+              } catch {}
+            } else if (res?.reason === 'denied') {
+              setDeniedHelp();
+            } else {
+              resetActivation();
+              banner.classList.remove('hidden');
+              try {
+                const { showToast } = await import('./utils.js');
+                showToast('تم السماح بالإشعارات، لكن الاشتراك لم يكتمل. اضغط تفعيل.', 'error');
+              } catch {}
+            }
+          } else if (perm === 'denied') {
+            setDeniedHelp();
+          } else {
+            banner.classList.remove('hidden');
+            resetActivation();
+          }
+        } catch {
+          resetActivation();
+          banner.classList.remove('hidden');
+        } finally {
+          permissionSyncing = false;
+        }
+      };
+      const onReturn = () => {
+        if (!document.hidden) void syncPermission();
+      };
+      const onVisibilityChange = () => {
+        if (!document.hidden) void syncPermission();
+      };
+
       const requestPush = async () => {
         btn.disabled = true;
         btn.textContent = '...';
@@ -150,15 +242,29 @@ function setupPushBanner(userId) {
         }
       };
 
+      document.addEventListener('visibilitychange', onVisibilityChange);
+      window.addEventListener('focus', onReturn);
+      window.addEventListener('pageshow', onReturn);
+      try {
+        if (navigator.permissions?.query) {
+          const permissionStatus = await navigator.permissions.query({ name: 'notifications' });
+          if (typeof permissionStatus.addEventListener === 'function') {
+            permissionStatus.addEventListener('change', onReturn);
+          } else {
+            permissionStatus.onchange = onReturn;
+          }
+        }
+      } catch {}
+
       if (perm === 'denied') {
         setDeniedHelp();
         btn.onclick = requestPush;
-        return;
+      } else {
+        banner.classList.remove('hidden');
+        btn.disabled = false;
+        btn.textContent = 'تفعيل';
+        btn.onclick = requestPush;
       }
-      banner.classList.remove('hidden');
-      btn.disabled = false;
-      btn.textContent = 'تفعيل';
-      btn.onclick = requestPush;
     })
     .catch(() => {});
 }
