@@ -95,7 +95,8 @@ export async function filterByVisibleSubjects(rows) {
   // null = فشل التحميل → متفلترش عشان البيانات متختفيش
   if (!ids) return list;
   if (ids.size === 0) {
-    return list.filter((row) => !row.subject_id);
+    // إذا لا توجد مواد مرئية بعد، لا نخفي كل المحتوى — نعرض كل شيء
+    return list;
   }
   return list.filter((row) => !row.subject_id || ids.has(row.subject_id));
 }
