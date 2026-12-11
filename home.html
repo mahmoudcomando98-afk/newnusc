@@ -111,13 +111,28 @@
           </div>
         </div>
       </section>
-      <section id="push-enable-banner" class="push-enable-banner hidden" aria-live="polite">
-        <div class="push-enable-inner">
-          <div>
-            <strong>فعّل إشعارات التليفون</strong>
-            <p class="text-sm text-muted" style="margin:4px 0 0">لو مش مفعّلة، مش هيوصلك تنبيه على شريط الإشعارات. اضغط تفعيل عشان يوصلك المهم أول بأول.</p>
+      <section id="push-enable-banner" class="push-enable-banner hidden" aria-live="polite" aria-label="إعدادات الإشعارات">
+        <div class="push-enable-inner push-enable-menu" role="group" aria-labelledby="push-enable-title">
+          <div class="push-enable-header">
+            <span class="push-enable-icon" data-icon="bell" aria-hidden="true"></span>
+            <div class="push-enable-heading">
+              <span class="push-enable-kicker">مركز الإشعارات</span>
+              <strong id="push-enable-title">فعّل إشعارات التليفون</strong>
+            </div>
           </div>
-          <button type="button" class="btn btn-sm btn-primary" id="enable-push-btn">تفعيل</button>
+
+          <p id="push-enable-help" class="push-enable-help text-sm text-muted">استقبل الجديد والمهم في منصتك على تليفونك.</p>
+
+          <ul class="push-enable-features" aria-label="ما يصلك عند التفعيل">
+            <li><span data-icon="book" aria-hidden="true"></span><span>المحاضرات والمواد الجديدة</span></li>
+            <li><span data-icon="megaphone" aria-hidden="true"></span><span>الكويزات والإعلانات</span></li>
+            <li><span data-icon="clock" aria-hidden="true"></span><span>المواعيد والتحديثات المهمة</span></li>
+          </ul>
+
+          <div class="push-enable-actions">
+            <button type="button" class="btn btn-sm btn-primary" id="enable-push-btn">تفعيل</button>
+            <a class="push-enable-link" href="/notifications.html">عرض الإشعارات</a>
+          </div>
         </div>
       </section>
       <section id="due-reminders" class="due-reminders hidden" aria-live="polite"></section>

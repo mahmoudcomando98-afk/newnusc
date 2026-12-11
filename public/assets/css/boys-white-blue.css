@@ -1,0 +1,622 @@
+/* Boys-only white + blue palette.
+   Every rule is scoped away from [data-palette="girl"]; no shared girl rules are changed. */
+
+html:not([data-palette="girl"]):not([data-theme="dark"]) {
+  color-scheme: light;
+
+  --primary: #2563eb !important;
+  --primary-light: #eff6ff !important;
+  --primary-dark: #1d4ed8 !important;
+  --accent: #2563eb !important;
+  --info: #2563eb !important;
+  --bg: #f8fafc !important;
+  --surface: #ffffff !important;
+  --surface-soft: #eff6ff !important;
+  --text: #172033 !important;
+  --text-muted: #526079 !important;
+  --border: #d7e2ef !important;
+
+  --primary-solid: #2563eb !important;
+  --primary-solid-hover: #1d4ed8 !important;
+  --on-primary: #ffffff !important;
+  --auth-ink: #172033 !important;
+  --auth-muted: #526079 !important;
+  --auth-green: #2563eb !important;
+  --auth-green-hover: #1d4ed8 !important;
+  --auth-gold: #60a5fa !important;
+  --auth-line: #d7e2ef !important;
+  --auth-panel: #ffffff !important;
+  --gray: #526079 !important;
+  --gray-dark: #172033 !important;
+  --gray-light: #eff6ff !important;
+}
+
+html:not([data-palette="girl"])[data-theme="dark"] {
+  color-scheme: dark;
+
+  --primary: #60a5fa !important;
+  --primary-light: #1e3a5f !important;
+  --primary-dark: #93c5fd !important;
+  --accent: #60a5fa !important;
+  --info: #60a5fa !important;
+  --bg: #0b1220 !important;
+  --surface: #111827 !important;
+  --surface-soft: #172033 !important;
+  --text: #e5eefc !important;
+  --text-muted: #a7b4c8 !important;
+  --border: #2b3a52 !important;
+
+  --primary-solid: #2563eb !important;
+  --primary-solid-hover: #1d4ed8 !important;
+  --on-primary: #ffffff !important;
+  --auth-ink: #e5eefc !important;
+  --auth-muted: #a7b4c8 !important;
+  --auth-green: #60a5fa !important;
+  --auth-green-hover: #93c5fd !important;
+  --auth-gold: #60a5fa !important;
+  --auth-line: #2b3a52 !important;
+  --auth-panel: #111827 !important;
+  --gray: #d7e2ef !important;
+  --gray-dark: #f3f7ff !important;
+  --gray-light: #172033 !important;
+
+  --shadow: 0 1px 2px rgba(0, 0, 0, .30), 0 8px 24px rgba(2, 6, 23, .32) !important;
+  --shadow-md: 0 2px 6px rgba(0, 0, 0, .32), 0 14px 36px rgba(2, 6, 23, .36) !important;
+}
+
+html:not([data-palette="girl"]) {
+  --primary-solid: #2563eb !important;
+  --primary-solid-hover: #1d4ed8 !important;
+  --on-primary: #ffffff !important;
+  --grad-brand: linear-gradient(150deg, var(--primary-solid), var(--primary-solid-hover)) !important;
+  --grad-brand-soft: linear-gradient(150deg, var(--primary-light), #ffffff) !important;
+  --glow: 0 0 0 3px rgba(37, 99, 235, .18) !important;
+  --ring: 3px solid rgba(37, 99, 235, .38) !important;
+  --shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 6px 18px rgba(37, 99, 235, .06) !important;
+  --shadow-md: 0 2px 4px rgba(15, 23, 42, .05), 0 14px 36px rgba(37, 99, 235, .10) !important;
+}
+
+html:not([data-palette="girl"]) body,
+html:not([data-palette="girl"]) {
+  background-color: var(--bg) !important;
+  color: var(--text) !important;
+}
+
+/* Existing gradients in redesign.css derive from blue, but make buttons intentionally consistent. */
+html:not([data-palette="girl"]) .btn,
+html:not([data-palette="girl"]) .btn-primary,
+html:not([data-palette="girl"]) .btn-gold,
+html:not([data-palette="girl"]) .btn-success,
+html:not([data-palette="girl"]) .auth-submit,
+html:not([data-palette="girl"]) button.primary,
+html:not([data-palette="girl"]) .button-primary,
+html:not([data-palette="girl"]) .btn-install,
+html:not([data-palette="girl"]) .os-day-head,
+html:not([data-palette="girl"]) .os-makeup-head,
+html:not([data-palette="girl"]) .notif-chip.is-active,
+html:not([data-palette="girl"]) .updates-chip.is-active,
+html:not([data-palette="girl"]) .notif-new {
+  background: var(--primary-solid) !important;
+  background-image: none !important;
+  color: var(--on-primary) !important;
+  border-color: var(--primary-solid) !important;
+}
+
+html:not([data-palette="girl"]) .btn:hover,
+html:not([data-palette="girl"]) .btn-primary:hover,
+html:not([data-palette="girl"]) .btn-gold:hover,
+html:not([data-palette="girl"]) .btn-success:hover,
+html:not([data-palette="girl"]) .auth-submit:hover:not(:disabled),
+html:not([data-palette="girl"]) button.primary:hover,
+html:not([data-palette="girl"]) .button-primary:hover,
+html:not([data-palette="girl"]) .btn-install:hover,
+html:not([data-palette="girl"]) .notif-chip.is-active:hover,
+html:not([data-palette="girl"]) .updates-chip.is-active:hover {
+  background: var(--primary-solid-hover) !important;
+  background-image: none !important;
+  border-color: var(--primary-solid-hover) !important;
+  color: var(--on-primary) !important;
+  filter: none !important;
+}
+
+html:not([data-palette="girl"]) .btn-secondary,
+html:not([data-palette="girl"]) .btn-outline,
+html:not([data-palette="girl"]) .btn-light,
+html:not([data-palette="girl"]) .hero-secondary-link,
+html:not([data-palette="girl"]) .btn-later,
+html:not([data-palette="girl"]) .wa-gate-done,
+html:not([data-palette="girl"]) .install-sheet-close {
+  background: var(--surface) !important;
+  background-image: none !important;
+  color: var(--primary-dark) !important;
+  border-color: color-mix(in srgb, var(--primary) 38%, var(--border)) !important;
+}
+
+html:not([data-palette="girl"]) .btn-secondary:hover,
+html:not([data-palette="girl"]) .btn-outline:hover,
+html:not([data-palette="girl"]) .btn-light:hover,
+html:not([data-palette="girl"]) .hero-secondary-link:hover,
+html:not([data-palette="girl"]) .btn-later:hover,
+html:not([data-palette="girl"]) .wa-gate-done:hover,
+html:not([data-palette="girl"]) .install-sheet-close:hover {
+  background: var(--primary-light) !important;
+  color: var(--primary-dark) !important;
+  border-color: var(--primary) !important;
+}
+
+html:not([data-palette="girl"]) .btn-danger {
+  background: var(--surface) !important;
+  background-image: none !important;
+  color: var(--danger, #b83d3d) !important;
+  border-color: color-mix(in srgb, var(--danger, #b83d3d) 40%, var(--border)) !important;
+}
+html:not([data-palette="girl"]) .btn-danger:hover {
+  background: color-mix(in srgb, var(--danger, #b83d3d) 10%, var(--surface)) !important;
+}
+
+html:not([data-palette="girl"]) a { color: var(--primary); }
+html:not([data-palette="girl"]) .app-header {
+  background: color-mix(in srgb, var(--surface) 94%, transparent) !important;
+  color: var(--text) !important;
+  border-bottom-color: var(--border) !important;
+}
+html:not([data-palette="girl"]) .app-header::after {
+  background: linear-gradient(90deg, transparent 0%, var(--primary) 28%, var(--primary-dark) 50%, var(--primary) 72%, transparent 100%) !important;
+}
+html:not([data-palette="girl"]) .logo,
+html:not([data-palette="girl"]) .logo-word,
+html:not([data-palette="girl"]) .app-header .logo span:not(.logo-icon) { color: var(--text) !important; }
+html:not([data-palette="girl"]) .app-header .logo span.logo-icon,
+html:not([data-palette="girl"]) .logo-icon {
+  background: var(--primary-solid) !important;
+  background-image: none !important;
+  color: #ffffff !important;
+  border-color: var(--primary-solid) !important;
+}
+html:not([data-palette="girl"]) .desktop-nav a { color: var(--text-muted) !important; }
+html:not([data-palette="girl"]) .desktop-nav a.active,
+html:not([data-palette="girl"]) .desktop-nav a:hover {
+  background: var(--primary-light) !important;
+  color: var(--primary-dark) !important;
+}
+html:not([data-palette="girl"]) .header-btn,
+html:not([data-palette="girl"]) .user-chip {
+  background: var(--surface) !important;
+  color: var(--text-muted) !important;
+  border-color: var(--border) !important;
+}
+html:not([data-palette="girl"]) .header-btn:hover,
+html:not([data-palette="girl"]) .user-chip:hover {
+  background: var(--primary-light) !important;
+  color: var(--primary-dark) !important;
+  border-color: var(--primary) !important;
+}
+html:not([data-palette="girl"]) .bottom-nav {
+  background: color-mix(in srgb, var(--surface) 96%, transparent) !important;
+  border-top-color: var(--border) !important;
+  border-color: var(--border) !important;
+}
+html:not([data-palette="girl"]) .bottom-nav a { color: var(--text-muted) !important; }
+html:not([data-palette="girl"]) .bottom-nav a.active,
+html:not([data-palette="girl"]) .bottom-nav a.active span[data-icon] {
+  background: var(--primary-light) !important;
+  color: var(--primary-dark) !important;
+}
+html:not([data-palette="girl"]) .theme-toggle-header .icon-moon { color: var(--primary) !important; }
+
+/* Cards, content, status, tables, and focus. */
+html:not([data-palette="girl"]) .card,
+html:not([data-palette="girl"]) .subject-card,
+html:not([data-palette="girl"]) .shortcut-card,
+html:not([data-palette="girl"]) .feed-panel,
+html:not([data-palette="girl"]) .notification-card,
+html:not([data-palette="girl"]) .important-notice,
+html:not([data-palette="girl"]) .subjects-intro,
+html:not([data-palette="girl"]) .quiz-card,
+html:not([data-palette="girl"]) .lecture-card,
+html:not([data-palette="girl"]) .announcement-card,
+html:not([data-palette="girl"]) .material-card,
+html:not([data-palette="girl"]) .stat-card,
+html:not([data-palette="girl"]) .profile-card,
+html:not([data-palette="girl"]) .schedule-card,
+html:not([data-palette="girl"]) .faq-item,
+html:not([data-palette="girl"]) .admin-card,
+html:not([data-palette="girl"]) .panel,
+html:not([data-palette="girl"]) .modal-content,
+html:not([data-palette="girl"]) .dropdown-menu,
+html:not([data-palette="girl"]) .skeleton-card,
+html:not([data-palette="girl"]) .notif-card,
+html:not([data-palette="girl"]) .updates-card,
+html:not([data-palette="girl"]) .material-card,
+html:not([data-palette="girl"]) .subject-tile,
+html:not([data-palette="girl"]) .os-day,
+html:not([data-palette="girl"]) .os-makeup {
+  background-color: var(--surface) !important;
+  color: var(--text) !important;
+  border-color: var(--border) !important;
+}
+html:not([data-palette="girl"]) .card h3,
+html:not([data-palette="girl"]) .card-title,
+html:not([data-palette="girl"]) .section-header h1,
+html:not([data-palette="girl"]) .section-header h2 { color: var(--text) !important; }
+html:not([data-palette="girl"]) .section-subtitle,
+html:not([data-palette="girl"]) .section-kicker,
+html:not([data-palette="girl"]) .section-more,
+html:not([data-palette="girl"]) .text-muted,
+html:not([data-palette="girl"]) .muted,
+html:not([data-palette="girl"]) .secondary-text { color: var(--text-muted) !important; }
+html:not([data-palette="girl"]) .section-more { color: var(--primary-dark) !important; }
+html:not([data-palette="girl"]) .section-kicker { color: var(--primary) !important; }
+html:not([data-palette="girl"]) .section-more,
+html:not([data-palette="girl"]) .list-item-icon,
+html:not([data-palette="girl"]) .shortcut-icon {
+  background: var(--primary-light) !important;
+  background-image: none !important;
+}
+html:not([data-palette="girl"]) .section-more { border-color: var(--border) !important; }
+html:not([data-palette="girl"]) .shortcut-icon,
+html:not([data-palette="girl"]) .list-item-icon,
+html:not([data-palette="girl"]) .notice-kicker,
+html:not([data-palette="girl"]) .badge-primary,
+html:not([data-palette="girl"]) .badge-success,
+html:not([data-palette="girl"]) .badge-info,
+html:not([data-palette="girl"]) .badge-warning { color: var(--primary-dark) !important; }
+html:not([data-palette="girl"]) .shortcut-icon { color: var(--primary-solid) !important; }
+html:not([data-palette="girl"]) .shortcut-icon,
+html:not([data-palette="girl"]) .notice-kicker,
+html:not([data-palette="girl"]) .badge-primary,
+html:not([data-palette="girl"]) .badge-success,
+html:not([data-palette="girl"]) .badge-info,
+html:not([data-palette="girl"]) .badge-warning { background: var(--primary-light) !important; border-color: var(--border) !important; }
+html:not([data-palette="girl"]) .badge,
+html:not([data-palette="girl"]) .pill,
+html:not([data-palette="girl"]) .tag { border-color: var(--border) !important; }
+html:not([data-palette="girl"]) .empty-state,
+html:not([data-palette="girl"]) .error-state {
+  background: var(--surface) !important;
+  color: var(--text-muted) !important;
+  border-color: var(--border) !important;
+}
+html:not([data-palette="girl"]) th { color: var(--text-muted) !important; }
+html:not([data-palette="girl"]) th,
+html:not([data-palette="girl"]) td { border-bottom-color: var(--border) !important; }
+html:not([data-palette="girl"]) tr:hover { background-color: var(--surface-soft); }
+html:not([data-palette="girl"]) :focus-visible {
+  outline-color: var(--primary) !important;
+  box-shadow: var(--ring);
+}
+html:not([data-palette="girl"]) :focus-visible,
+html:not([data-palette="girl"]) :where(a, button, input, select, textarea, [tabindex]):focus-visible { outline-color: var(--primary) !important; }
+
+/* Home, notices, sections, and injected components. */
+html:not([data-palette="girl"]) .home-hero,
+html:not([data-palette="girl"]) .welcome-banner,
+html:not([data-palette="girl"]) .page-hero,
+html:not([data-palette="girl"]) .subjects-intro,
+html:not([data-palette="girl"]) .profile-hero,
+html:not([data-palette="girl"]) .admin-hero {
+  background: linear-gradient(150deg, var(--primary-light), #ffffff) !important;
+  color: var(--text) !important;
+  border-color: color-mix(in srgb, var(--primary) 22%, var(--border)) !important;
+}
+html:not([data-palette="girl"])[data-theme="dark"] .home-hero,
+html:not([data-palette="girl"])[data-theme="dark"] .welcome-banner,
+html:not([data-palette="girl"])[data-theme="dark"] .page-hero,
+html:not([data-palette="girl"])[data-theme="dark"] .subjects-intro,
+html:not([data-palette="girl"])[data-theme="dark"] .profile-hero,
+html:not([data-palette="girl"])[data-theme="dark"] .admin-hero { background: var(--surface) !important; }
+html:not([data-palette="girl"]) .notice-icon-wrap,
+html:not([data-palette="girl"]) .notice-open,
+html:not([data-palette="girl"]) .important-notice::before,
+html:not([data-palette="girl"]) .notice-kicker::before { color: var(--primary); }
+html:not([data-palette="girl"]) .notice-icon-wrap,
+html:not([data-palette="girl"]) .notice-open {
+  background: var(--primary-solid) !important;
+  background-image: none !important;
+  color: #ffffff !important;
+}
+html:not([data-palette="girl"]) .notice-open:hover { background: var(--primary-solid-hover) !important; }
+html:not([data-palette="girl"]) .notice-icon-wrap::before { color: #ffffff; }
+html:not([data-palette="girl"]) .notice-kicker::before { background: var(--primary) !important; }
+html:not([data-palette="girl"]) .notice-kicker { background: var(--primary-light) !important; }
+html:not([data-palette="girl"]) .important-notice::before { background: linear-gradient(180deg, var(--primary), var(--primary-dark)) !important; }
+html:not([data-palette="girl"]) .hero-dot { background: var(--primary) !important; }
+
+html:not([data-palette="girl"]) .material-card-due,
+html:not([data-palette="girl"]) .due-reminders-item.is-soon,
+html:not([data-palette="girl"]) .assignment-due-ended,
+html:not([data-palette="girl"]) .due-reminders-item.is-ended,
+html:not([data-palette="girl"]) .material-note-badge,
+html:not([data-palette="girl"]) .notif-card-unread,
+html:not([data-palette="girl"]) .notif-card-due { background: var(--primary-light) !important; border-color: var(--border) !important; }
+html:not([data-palette="girl"]) .material-card-due { color: var(--text-muted) !important; }
+html:not([data-palette="girl"]) .material-note-badge { color: var(--primary-dark) !important; }
+html:not([data-palette="girl"]) .notif-tag-announce,
+html:not([data-palette="girl"]) .updates-kind-announce,
+html:not([data-palette="girl"]) .updates-kind-file,
+html:not([data-palette="girl"]) .updates-expand-hint,
+html:not([data-palette="girl"]) .updates-pin,
+html:not([data-palette="girl"]) .updates-stat-unread,
+html:not([data-palette="girl"]) .notif-stat-unread strong { color: var(--primary-dark) !important; }
+html:not([data-palette="girl"]) .notif-icon-announce,
+html:not([data-palette="girl"]) .updates-tile-assignment,
+html:not([data-palette="girl"]) .updates-tile-announce,
+html:not([data-palette="girl"]) .updates-empty-icon,
+html:not([data-palette="girl"]) .notif-empty-icon { background: var(--primary-solid) !important; background-image: none !important; color: #ffffff !important; }
+html:not([data-palette="girl"]) .notif-empty-ring,
+html:not([data-palette="girl"]) .notif-empty-ring-2,
+html:not([data-palette="girl"]) .updates-empty-ring,
+html:not([data-palette="girl"]) .updates-empty-ring-2 { border-color: color-mix(in srgb, var(--primary) 30%, transparent) !important; }
+
+/* Online sections, subjects, lists, miscellaneous pages. */
+html:not([data-palette="girl"]) .os-day-head,
+html:not([data-palette="girl"]) .os-makeup-head { border-color: var(--primary-solid); }
+html:not([data-palette="girl"]) .os-note,
+html:not([data-palette="girl"]) .os-makeup,
+html:not([data-palette="girl"]) .os-makeup-tag { background: var(--primary-light) !important; border-color: var(--primary) !important; color: var(--primary-dark) !important; }
+html:not([data-palette="girl"]) .os-time-start,
+html:not([data-palette="girl"]) .os-makeup-note { color: var(--primary-dark) !important; }
+html:not([data-palette="girl"]) .os-item--makeup,
+html:not([data-palette="girl"]) .os-item--makeup:nth-child(even) { background: color-mix(in srgb, var(--primary-light) 55%, transparent) !important; border-color: var(--border) !important; }
+html:not([data-palette="girl"]) .subjects-page .subjects-toolbar .search-box { background: var(--surface) !important; border-color: var(--border) !important; }
+html:not([data-palette="girl"]) .subjects-page .subjects-toolbar .search-box:focus-within { border-color: var(--primary) !important; box-shadow: var(--glow) !important; }
+html:not([data-palette="girl"]) .subjects-page .subject-tile { background: var(--surface) !important; }
+html:not([data-palette="girl"]) .subjects-page .subject-tile:hover { border-color: var(--primary) !important; }
+html:not([data-palette="girl"]) .subject-tile-code { background: var(--primary-light) !important; color: var(--primary-dark) !important; }
+html:not([data-palette="girl"]) .offline-banner { background: var(--primary-solid) !important; }
+html:not([data-palette="girl"]) .offline-overlay { background-color: color-mix(in srgb, var(--bg) 92%, transparent) !important; }
+html:not([data-palette="girl"]) .offline-overlay-icon { background: var(--primary-light) !important; border-color: var(--border) !important; }
+html:not([data-palette="girl"]) .offline-overlay-icon svg { color: var(--primary-dark) !important; }
+html:not([data-palette="girl"]) .btn-install { background: var(--primary-solid) !important; }
+html:not([data-palette="girl"]) .btn-install:hover { background: var(--primary-solid-hover) !important; }
+
+/* Forms and controls. */
+html:not([data-palette="girl"]) .form-input,
+html:not([data-palette="girl"]) .form-select,
+html:not([data-palette="girl"]) .form-textarea,
+html:not([data-palette="girl"]) .auth-input,
+html:not([data-palette="girl"]) .search-box input,
+html:not([data-palette="girl"]) input[type="text"],
+html:not([data-palette="girl"]) input[type="email"],
+html:not([data-palette="girl"]) input[type="password"],
+html:not([data-palette="girl"]) input[type="url"],
+html:not([data-palette="girl"]) input[type="time"],
+html:not([data-palette="girl"]) input[type="date"],
+html:not([data-palette="girl"]) input[type="search"],
+html:not([data-palette="girl"]) input[type="tel"],
+html:not([data-palette="girl"]) input[type="number"],
+html:not([data-palette="girl"]) textarea,
+html:not([data-palette="girl"]) select {
+  background-color: var(--surface) !important;
+  color: var(--text) !important;
+  border-color: var(--border) !important;
+}
+html:not([data-palette="girl"]) input::placeholder,
+html:not([data-palette="girl"]) textarea::placeholder { color: var(--text-muted) !important; opacity: 1; }
+html:not([data-palette="girl"]) .form-input:focus,
+html:not([data-palette="girl"]) .form-select:focus,
+html:not([data-palette="girl"]) .form-textarea:focus,
+html:not([data-palette="girl"]) .auth-input:focus,
+html:not([data-palette="girl"]) input:focus,
+html:not([data-palette="girl"]) textarea:focus,
+html:not([data-palette="girl"]) select:focus {
+  border-color: var(--primary) !important;
+  box-shadow: var(--glow) !important;
+}
+html:not([data-palette="girl"]) input[type="checkbox"],
+html:not([data-palette="girl"]) input[type="radio"],
+html:not([data-palette="girl"]) .form-check input { accent-color: var(--primary); }
+html:not([data-palette="girl"]) .tab {
+  background: var(--surface) !important;
+  color: var(--text-muted) !important;
+  border-color: var(--border) !important;
+}
+html:not([data-palette="girl"]) .tab.active {
+  background: var(--primary-solid) !important;
+  background-image: none !important;
+  color: #ffffff !important;
+  border-color: transparent !important;
+}
+
+/* Authentication pages. */
+html:not([data-palette="girl"]) .auth-page { background: var(--bg) !important; color: var(--text) !important; }
+html:not([data-palette="girl"]) .auth-page::before,
+html:not([data-palette="girl"]) .auth-page::after { display: none !important; }
+html:not([data-palette="girl"]) .auth-layout { background: var(--surface) !important; border-color: var(--border) !important; }
+html:not([data-palette="girl"]) .auth-main { background: var(--surface) !important; }
+html:not([data-palette="girl"]) .auth-aside { background: var(--surface-soft) !important; border-color: var(--border) !important; }
+html:not([data-palette="girl"]) .auth-brand,
+html:not([data-palette="girl"]) .auth-heading h1,
+html:not([data-palette="girl"]) .auth-field .form-label,
+html:not([data-palette="girl"]) .auth-field label,
+html:not([data-palette="girl"]) .auth-heading,
+html:not([data-palette="girl"]) .auth-heading p { color: var(--text) !important; }
+html:not([data-palette="girl"]) .auth-heading p { color: var(--text-muted) !important; }
+html:not([data-palette="girl"]) .auth-brand-dot { background: var(--primary-solid) !important; }
+html:not([data-palette="girl"]) .auth-eyebrow { background: var(--primary-light) !important; border-color: var(--border) !important; color: var(--primary-dark) !important; }
+html:not([data-palette="girl"]) .auth-eyebrow-dot,
+html:not([data-palette="girl"]) .auth-status-pill span { background: var(--primary-solid) !important; }
+html:not([data-palette="girl"]) .auth-page a:not(.auth-brand),
+html:not([data-palette="girl"]) .auth-page a:not(.auth-brand):hover { color: var(--primary-dark) !important; }
+html:not([data-palette="girl"]) .auth-page a.auth-submit { color: #ffffff !important; }
+html:not([data-palette="girl"]) .auth-status-pill,
+html:not([data-palette="girl"]) .auth-benefit-check,
+html:not([data-palette="girl"]) .auth-preview,
+html:not([data-palette="girl"]) .auth-preview-tag,
+html:not([data-palette="girl"]) .auth-preview-icon,
+html:not([data-palette="girl"]) .auth-config-banner { background: var(--surface-soft) !important; border-color: var(--border) !important; color: var(--primary-dark) !important; }
+html:not([data-palette="girl"]) .auth-preview-title,
+html:not([data-palette="girl"]) .auth-preview-copy b,
+html:not([data-palette="girl"]) .auth-aside-content h2,
+html:not([data-palette="girl"]) .auth-aside-content > p,
+html:not([data-palette="girl"]) .auth-aside-label,
+html:not([data-palette="girl"]) .auth-benefits li { color: var(--text) !important; }
+html:not([data-palette="girl"]) .auth-preview-copy span,
+html:not([data-palette="girl"]) .auth-aside-bottom,
+html:not([data-palette="girl"]) .auth-note,
+html:not([data-palette="girl"]) .auth-aside-content > p { color: var(--text-muted) !important; }
+
+/* Kiro/Tota shared assistant; female panels are intentionally excluded. */
+html:not([data-palette="girl"]) .ai-panel:not(.ai-gender-female) .ai-panel-inner { background: var(--surface) !important; border-color: var(--border) !important; }
+html:not([data-palette="girl"]) .ai-panel:not(.ai-gender-female) .ai-header { background: var(--primary-solid) !important; background-image: none !important; color: #ffffff !important; }
+html:not([data-palette="girl"]) .ai-panel:not(.ai-gender-female) .ai-body,
+html:not([data-palette="girl"]) .ai-panel:not(.ai-gender-female) .ai-input-bar,
+html:not([data-palette="girl"]) .ai-panel:not(.ai-gender-female) .ai-msg-user { background: var(--surface) !important; }
+html:not([data-palette="girl"]) .ai-panel:not(.ai-gender-female) .ai-body { background: var(--bg) !important; }
+html:not([data-palette="girl"]) .ai-panel:not(.ai-gender-female) .ai-msg-assistant { background: var(--primary-light) !important; background-image: none !important; color: var(--primary-dark) !important; border-color: var(--border) !important; }
+html:not([data-palette="girl"]) .ai-panel:not(.ai-gender-female) .ai-typing { background: var(--surface-soft) !important; border-color: var(--border) !important; }
+html:not([data-palette="girl"]) .ai-panel:not(.ai-gender-female) .ai-input { background: var(--surface) !important; color: var(--text) !important; border-color: var(--border) !important; }
+html:not([data-palette="girl"]) .ai-panel:not(.ai-gender-female) .ai-input::placeholder { color: var(--text-muted) !important; }
+html:not([data-palette="girl"]) .ai-panel:not(.ai-gender-female) .ai-input:focus { border-color: var(--primary) !important; box-shadow: var(--glow) !important; }
+html:not([data-palette="girl"]) .ai-panel:not(.ai-gender-female) .ai-send,
+html:not([data-palette="girl"]) .ai-panel:not(.ai-gender-female) .ai-notif-cta { background: var(--primary-solid) !important; color: #ffffff !important; }
+html:not([data-palette="girl"]) .ai-panel:not(.ai-gender-female) .ai-send:hover:not(:disabled),
+html:not([data-palette="girl"]) .ai-panel:not(.ai-gender-female) .ai-notif-cta:hover:not(:disabled) { background: var(--primary-solid-hover) !important; }
+html:not([data-palette="girl"]) .ai-panel:not(.ai-gender-female) .ai-chip { background: var(--surface) !important; color: var(--text-muted) !important; border-color: var(--border) !important; }
+html:not([data-palette="girl"]) .ai-panel:not(.ai-gender-female) .ai-chip:hover { border-color: var(--primary) !important; color: var(--primary-dark) !important; }
+html:not([data-palette="girl"]) .ai-panel::before { border-top-color: var(--border); }
+html:not([data-palette="girl"]) .ai-panel::after { border-top-color: var(--surface); }
+html:not([data-palette="girl"]) .ai-fab:focus-visible { outline-color: var(--primary); }
+
+/* Boy chat hardcoded accents. Girl chat rules remain untouched. */
+html:not([data-palette="girl"]) .chat-title-icon,
+html:not([data-palette="girl"]) .chat-send,
+html:not([data-palette="girl"]) .chat-msg.me .chat-bubble,
+html:not([data-palette="girl"]) .chat-msg.me .chat-bubble,
+html:not([data-palette="girl"]) .chat-avatar,
+html:not([data-palette="girl"]) .chat-empty-orb { background: var(--primary-solid) !important; background-image: none !important; color: #ffffff !important; }
+html:not([data-palette="girl"]) .chat-msg.me .chat-bubble { border-color: var(--primary-solid-hover) !important; }
+html:not([data-palette="girl"]) .chat-send:hover:not(:disabled) { background: var(--primary-solid-hover) !important; }
+html:not([data-palette="girl"]) .chat-title-icon { animation-name: chat-title-breathe-blue !important; }
+html:not([data-palette="girl"]) .chat-empty-orb { animation-name: chat-orb-breathe-blue !important; box-shadow: 0 8px 28px rgba(37, 99, 235, .30) !important; }
+html:not([data-palette="girl"]) .chat-messages { background-image: radial-gradient(circle at 12% 18%, rgba(37, 99, 235, .07) 0, transparent 40%), radial-gradient(circle at 88% 82%, rgba(37, 99, 235, .06) 0, transparent 40%) !important; }
+html:not([data-palette="girl"])[data-theme="dark"] .chat-messages { background-image: radial-gradient(circle at 12% 18%, rgba(96, 165, 250, .07) 0, transparent 40%), radial-gradient(circle at 88% 82%, rgba(96, 165, 250, .06) 0, transparent 40%) !important; }
+html:not([data-palette="girl"]) .chat-empty-ring,
+html:not([data-palette="girl"]) .chat-empty-ring-2 { border-color: rgba(37, 99, 235, .30) !important; }
+html:not([data-palette="girl"]) .chat-messages::-webkit-scrollbar-thumb { background: rgba(37, 99, 235, .30) !important; }
+html:not([data-palette="girl"]) .chat-messages::-webkit-scrollbar-thumb:hover { background: rgba(37, 99, 235, .55) !important; }
+html:not([data-palette="girl"]) .chat-input:focus { border-color: var(--primary) !important; box-shadow: var(--glow) !important; }
+html:not([data-palette="girl"]) .chat-input { color: var(--text) !important; background: var(--surface) !important; border-color: var(--border) !important; }
+html:not([data-palette="girl"]) .chat-input:focus { border-color: var(--primary) !important; }
+html:not([data-palette="girl"]) .chat-swipe-arrow { color: var(--primary) !important; border-color: var(--border) !important; background: var(--surface-soft) !important; }
+html:not([data-palette="girl"]) .chat-msg.them .chat-quote { border-inline-start-color: var(--primary) !important; background: var(--surface-soft) !important; }
+html:not([data-palette="girl"]) .chat-msg.them .chat-quote-author { color: var(--primary-dark) !important; }
+html:not([data-palette="girl"]) .chat-reply-bar-icon,
+html:not([data-palette="girl"]) .chat-reply-bar-author { color: var(--primary-dark) !important; }
+html:not([data-palette="girl"]) .chat-reply-bar-info { border-inline-start-color: var(--primary) !important; }
+html:not([data-palette="girl"]) .chat-quote.chat-quote--missing { border-inline-start-color: var(--primary) !important; }
+html:not([data-palette="girl"]) .chat-topbar,
+html:not([data-palette="girl"]) .chat-composer,
+html:not([data-palette="girl"]) .chat-reply-bar { background: var(--surface) !important; border-color: var(--border) !important; }
+html:not([data-palette="girl"]) .chat-msg.them .chat-bubble { background: var(--surface) !important; border-color: var(--border) !important; color: var(--text) !important; }
+html:not([data-palette="girl"]) .chat-members strong { color: var(--primary-dark) !important; }
+html:not([data-palette="girl"])[data-theme="dark"] .chat-members,
+html:not([data-palette="girl"])[data-theme="dark"] .chat-swipe-arrow { background: var(--surface-soft) !important; border-color: var(--border) !important; }
+
+@keyframes chat-title-breathe-blue {
+  0%, 100% { transform: scale(1); filter: drop-shadow(0 2px 6px rgba(37, 99, 235, .30)); }
+  50% { transform: scale(1.06); filter: drop-shadow(0 4px 14px rgba(37, 99, 235, .50)); }
+}
+@keyframes chat-orb-breathe-blue {
+  0%, 100% { transform: scale(1); box-shadow: 0 8px 28px rgba(37, 99, 235, .30); }
+  50% { transform: scale(1.08); box-shadow: 0 12px 38px rgba(37, 99, 235, .50); }
+}
+
+/* Dark mode: eliminate legacy light/night-orange fixed surfaces for boys only. */
+html:not([data-palette="girl"])[data-theme="dark"] .app-header,
+html:not([data-palette="girl"])[data-theme="dark"] .bottom-nav,
+html:not([data-palette="girl"])[data-theme="dark"] .updates-header,
+html:not([data-palette="girl"])[data-theme="dark"] .notif-header,
+html:not([data-palette="girl"])[data-theme="dark"] .notif-header { background: color-mix(in srgb, var(--surface) 96%, transparent) !important; border-color: var(--border) !important; }
+html:not([data-palette="girl"])[data-theme="dark"] .app-header .header-btn,
+html:not([data-palette="girl"])[data-theme="dark"] .app-header .user-chip,
+html:not([data-palette="girl"])[data-theme="dark"] .header-btn,
+html:not([data-palette="girl"])[data-theme="dark"] .user-chip { background: var(--surface-soft) !important; color: var(--text-muted) !important; border-color: var(--border) !important; }
+html:not([data-palette="girl"])[data-theme="dark"] .app-header .header-btn:hover,
+html:not([data-palette="girl"])[data-theme="dark"] .app-header .user-chip:hover,
+html:not([data-palette="girl"])[data-theme="dark"] .header-btn:hover,
+html:not([data-palette="girl"])[data-theme="dark"] .user-chip:hover { background: var(--primary-light) !important; color: var(--primary-dark) !important; border-color: var(--primary) !important; }
+html:not([data-palette="girl"])[data-theme="dark"] .desktop-nav { background: var(--surface-soft) !important; border-color: var(--border) !important; }
+html:not([data-palette="girl"])[data-theme="dark"] .card,
+html:not([data-palette="girl"])[data-theme="dark"] .subject-card,
+html:not([data-palette="girl"])[data-theme="dark"] .shortcut-card,
+html:not([data-palette="girl"])[data-theme="dark"] .feed-panel,
+html:not([data-palette="girl"])[data-theme="dark"] .notification-card,
+html:not([data-palette="girl"])[data-theme="dark"] .important-notice,
+html:not([data-palette="girl"])[data-theme="dark"] .subjects-intro,
+html:not([data-palette="girl"])[data-theme="dark"] .quiz-card,
+html:not([data-palette="girl"])[data-theme="dark"] .lecture-card,
+html:not([data-palette="girl"])[data-theme="dark"] .announcement-card,
+html:not([data-palette="girl"])[data-theme="dark"] .material-card,
+html:not([data-palette="girl"])[data-theme="dark"] .stat-card,
+html:not([data-palette="girl"])[data-theme="dark"] .profile-card,
+html:not([data-palette="girl"])[data-theme="dark"] .schedule-card,
+html:not([data-palette="girl"])[data-theme="dark"] .faq-item,
+html:not([data-palette="girl"])[data-theme="dark"] .admin-card,
+html:not([data-palette="girl"])[data-theme="dark"] .panel,
+html:not([data-palette="girl"])[data-theme="dark"] .modal-content,
+html:not([data-palette="girl"])[data-theme="dark"] .dropdown-menu,
+html:not([data-palette="girl"])[data-theme="dark"] .skeleton-card,
+html:not([data-palette="girl"])[data-theme="dark"] .notif-card,
+html:not([data-palette="girl"])[data-theme="dark"] .updates-card,
+html:not([data-palette="girl"])[data-theme="dark"] .material-card,
+html:not([data-palette="girl"])[data-theme="dark"] .subject-tile,
+html:not([data-palette="girl"])[data-theme="dark"] .os-day,
+html:not([data-palette="girl"])[data-theme="dark"] .os-makeup { background-color: var(--surface) !important; background-image: none !important; border-color: var(--border) !important; }
+html:not([data-palette="girl"])[data-theme="dark"] .empty-state,
+html:not([data-palette="girl"])[data-theme="dark"] .error-state { background: var(--surface) !important; }
+html:not([data-palette="girl"])[data-theme="dark"] .form-input,
+html:not([data-palette="girl"])[data-theme="dark"] .form-select,
+html:not([data-palette="girl"])[data-theme="dark"] .form-textarea,
+html:not([data-palette="girl"])[data-theme="dark"] .auth-input,
+html:not([data-palette="girl"])[data-theme="dark"] input[type="text"],
+html:not([data-palette="girl"])[data-theme="dark"] input[type="email"],
+html:not([data-palette="girl"])[data-theme="dark"] input[type="password"],
+html:not([data-palette="girl"])[data-theme="dark"] input[type="url"],
+html:not([data-palette="girl"])[data-theme="dark"] input[type="time"],
+html:not([data-palette="girl"])[data-theme="dark"] input[type="date"],
+html:not([data-palette="girl"])[data-theme="dark"] input[type="search"],
+html:not([data-palette="girl"])[data-theme="dark"] input[type="tel"],
+html:not([data-palette="girl"])[data-theme="dark"] input[type="number"],
+html:not([data-palette="girl"])[data-theme="dark"] textarea,
+html:not([data-palette="girl"])[data-theme="dark"] select { background-color: var(--surface) !important; color: var(--text) !important; }
+html:not([data-palette="girl"])[data-theme="dark"] .offline-overlay { background-color: color-mix(in srgb, var(--bg) 92%, transparent) !important; }
+html:not([data-palette="girl"])[data-theme="dark"] .wa-gate-overlay,
+html:not([data-palette="girl"])[data-theme="dark"] .wa-gate { background-color: rgba(2, 6, 23, .68) !important; }
+html:not([data-palette="girl"])[data-theme="dark"] .wa-gate-card,
+html:not([data-palette="girl"])[data-theme="dark"] .wa-gate-steps,
+html:not([data-palette="girl"])[data-theme="dark"] .wa-gate-done { background: var(--surface) !important; color: var(--text) !important; border-color: var(--border) !important; }
+html:not([data-palette="girl"])[data-theme="dark"] .offline-overlay-card,
+html:not([data-palette="girl"])[data-theme="dark"] .install-sheet-inner { background: var(--surface) !important; color: var(--text) !important; border-color: var(--border) !important; }
+html:not([data-palette="girl"])[data-theme="dark"] .install-sheet-copy strong,
+html:not([data-palette="girl"])[data-theme="dark"] .install-sheet-actions .btn-later { color: var(--text) !important; }
+html:not([data-palette="girl"])[data-theme="dark"] .auth-config-banner { background: var(--surface-soft) !important; }
+html:not([data-palette="girl"])[data-theme="dark"] .text-muted,
+html:not([data-palette="girl"])[data-theme="dark"] .section-subtitle { color: var(--text-muted) !important; }
+
+/* Keep colored button/label content readable in dark mode. */
+html:not([data-palette="girl"])[data-theme="dark"] .btn-primary,
+html:not([data-palette="girl"])[data-theme="dark"] .btn-gold,
+html:not([data-palette="girl"])[data-theme="dark"] .btn-success,
+html:not([data-palette="girl"])[data-theme="dark"] .btn-primary *,
+html:not([data-palette="girl"])[data-theme="dark"] .btn-gold *,
+html:not([data-palette="girl"])[data-theme="dark"] .btn-success *,
+html:not([data-palette="girl"])[data-theme="dark"] .auth-submit,
+html:not([data-palette="girl"])[data-theme="dark"] .notif-chip.is-active,
+html:not([data-palette="girl"])[data-theme="dark"] .updates-chip.is-active,
+html:not([data-palette="girl"])[data-theme="dark"] .os-day-head,
+html:not([data-palette="girl"])[data-theme="dark"] .os-makeup-head,
+html:not([data-palette="girl"])[data-theme="dark"] .tab.active { color: #ffffff !important; }
+html:not([data-palette="girl"])[data-theme="dark"] .btn-secondary,
+html:not([data-palette="girl"])[data-theme="dark"] .btn-outline,
+html:not([data-palette="girl"])[data-theme="dark"] .btn-light,
+html:not([data-palette="girl"])[data-theme="dark"] .hero-secondary-link { color: var(--primary-dark) !important; }
+html:not([data-palette="girl"])[data-theme="dark"] .section-more { color: var(--primary-dark) !important; }
+html:not([data-palette="girl"])[data-theme="dark"] .section-kicker { color: var(--primary) !important; }
+html:not([data-palette="girl"])[data-theme="dark"] .material-card-due { background: var(--primary-light) !important; border-color: var(--border) !important; color: var(--text-muted) !important; }
+html:not([data-palette="girl"])[data-theme="dark"] .material-note-badge { background: var(--primary-light) !important; border-color: var(--border) !important; color: var(--primary-dark) !important; }
+html:not([data-palette="girl"])[data-theme="dark"] .due-reminders-card,
+html:not([data-palette="girl"])[data-theme="dark"] .due-reminders-item { background: var(--surface) !important; border-color: var(--border) !important; color: var(--text) !important; }
+html:not([data-palette="girl"])[data-theme="dark"] .due-reminders-item.is-soon,
+html:not([data-palette="girl"])[data-theme="dark"] .due-reminders-item.is-ended,
+html:not([data-palette="girl"])[data-theme="dark"] .assignment-due-ended { background: var(--primary-light) !important; border-color: var(--border) !important; color: var(--text) !important; }

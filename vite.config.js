@@ -24,6 +24,9 @@ const AI_ASSISTANT_BODY_SNIPPET = `<script type="module" src="/assets/js/ai-assi
 const CHAT_ICON_HEAD_SNIPPET = `<link rel="stylesheet" href="/assets/css/chat-icon.css?v=1" />`;
 const CHAT_ICON_BODY_SNIPPET = `<script type="module" src="/assets/js/chat-icon.js?v=1"></script>`;
 const REDESIGN_HEAD_SNIPPET = `<link rel="stylesheet" href="/assets/css/redesign.css?v=12" />`;
+const BOYS_WHITE_BLUE_HEAD_SNIPPET = `<link rel="stylesheet" href="/assets/css/boys-white-blue.css?v=1" />`;
+const GIRL_DARK_POLISH_HEAD_SNIPPET = `<link rel="stylesheet" href="/assets/css/girl-dark-polish.css?v=1" />`;
+const PUSH_ENABLE_MENU_HEAD_SNIPPET = `<link rel="stylesheet" href="/assets/css/push-enable-menu.css?v=1" />`;
 const APP_LIKE_HEAD_SNIPPET = `<link rel="stylesheet" href="/assets/css/app-like.css?v=1" />`;
 const APP_LIKE_BODY_SNIPPET = `<script type="module" src="/assets/js/app-like.js?v=1"></script>`;
 const DEVTOOLS_GUARD_BODY_SNIPPET = `<script type="module" src="/assets/js/devtools-guard.js?v=7"></script>`;
@@ -180,6 +183,63 @@ function injectRedesignPlugin() {
   };
 }
 
+function injectBoysWhiteBluePlugin() {
+  return {
+    name: 'inject-boys-white-blue',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html) {
+        let out = html;
+        if (out.includes('boys-white-blue.css')) return out;
+        if (out.includes('</head>')) {
+          out = out.replace('</head>', `${BOYS_WHITE_BLUE_HEAD_SNIPPET}\n</head>`);
+        } else if (out.includes('<head>')) {
+          out = out.replace('<head>', `<head>${BOYS_WHITE_BLUE_HEAD_SNIPPET}`);
+        }
+        return out;
+      }
+    }
+  };
+}
+
+function injectGirlDarkPolishPlugin() {
+  return {
+    name: 'inject-girl-dark-polish',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html) {
+        let out = html;
+        if (out.includes('girl-dark-polish.css')) return out;
+        if (out.includes('</head>')) {
+          out = out.replace('</head>', `${GIRL_DARK_POLISH_HEAD_SNIPPET}\n</head>`);
+        } else if (out.includes('<head>')) {
+          out = out.replace('<head>', `<head>${GIRL_DARK_POLISH_HEAD_SNIPPET}`);
+        }
+        return out;
+      }
+    }
+  };
+}
+
+function injectPushEnableMenuPlugin() {
+  return {
+    name: 'inject-push-enable-menu',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html) {
+        let out = html;
+        if (out.includes('push-enable-menu.css')) return out;
+        if (out.includes('</head>')) {
+          out = out.replace('</head>', `${PUSH_ENABLE_MENU_HEAD_SNIPPET}\n</head>`);
+        } else if (out.includes('<head>')) {
+          out = out.replace('<head>', `<head>${PUSH_ENABLE_MENU_HEAD_SNIPPET}`);
+        }
+        return out;
+      }
+    }
+  };
+}
+
 function injectChatIconPlugin() {
   return {
     name: 'inject-chat-icon',
@@ -270,7 +330,10 @@ export default defineConfig(({ mode }) => {
       injectAppLikePlugin(),
       injectDevtoolsGuardPlugin(),
       injectOgPlugin(),
-      injectRedesignPlugin()
+      injectRedesignPlugin(),
+      injectBoysWhiteBluePlugin(),
+      injectGirlDarkPolishPlugin(),
+      injectPushEnableMenuPlugin()
     ],
     define: {
       'import.meta.env.VITE_SUPABASE_URL': JSON.stringify(
