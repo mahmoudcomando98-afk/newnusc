@@ -14,9 +14,10 @@ const CAIRO_HEAD_SNIPPET = `
 `;
 
 const THEME_HEAD_SNIPPET = `
-  <script id="comando-theme-init">(function(){try{var t=localStorage.getItem('comando-theme');if(t!=='dark'&&t!=='light'){t='light';}}catch(e){t='light';}document.documentElement.setAttribute('data-theme',t);try{var p=localStorage.getItem('comando-palette');if(p!=='girl'){try{var raw=localStorage.getItem('comando-last-profile');if(raw){var j=JSON.parse(raw);var g=String((j&&j.profile&&j.profile.gender)||'').toLowerCase();if(g==='female'||g==='f'||g==='girl'||g==='أنثى'||g==='انثى'||g==='بنت'||g==='شابة'){p='girl';try{localStorage.setItem('comando-palette','girl')}catch(e2){}}}}catch(e3){}}var path=(window.location.pathname||'').toLowerCase();var skip=/login|register|signup|sign-up/.test(path);if(p==='girl'&&!skip){document.documentElement.setAttribute('data-palette','girl');}else if(!skip){document.documentElement.removeAttribute('data-palette');}}catch(e){}})();</script>
+  <style id="comando-boot-hide">html.comando-booting{visibility:hidden!important}</style>
+  <script id="comando-theme-init">(function(){try{document.documentElement.classList.add('comando-booting');}catch(e0){}try{var t=localStorage.getItem('comando-theme');if(t!=='dark'&&t!=='light'){t='light';}}catch(e){t='light';}document.documentElement.setAttribute('data-theme',t);try{var p=null;try{p=localStorage.getItem('comando-palette')}catch(e1){}if(p!=='girl'){try{var raw=localStorage.getItem('comando-last-profile');if(raw){var j=JSON.parse(raw);var prof=(j&&j.profile)||j||{};var g=String(prof.gender||'').toLowerCase();if(g==='female'||g==='f'||g==='girl'||g==='أنثى'||g==='انثى'||g==='بنت'||g==='شابة'||g==='أنثي'||g==='انثي'){p='girl';try{localStorage.setItem('comando-palette','girl')}catch(e2){}}}}catch(e3){}}var path=(window.location.pathname||'').toLowerCase();var skip=/login|register|signup|sign-up/.test(path);if(p==='girl'&&!skip){document.documentElement.setAttribute('data-palette','girl');}else if(!skip){document.documentElement.removeAttribute('data-palette');}}catch(e){}try{document.documentElement.classList.remove('comando-booting');var hs=document.getElementById('comando-boot-hide');if(hs)hs.remove();}catch(e4){}})();</script>
   <link rel="stylesheet" href="/assets/css/dark-theme.css?v=5" />
-  <link rel="stylesheet" href="/assets/css/girl-theme.css?v=2" />
-  <script src="/assets/js/girl-palette-boot.js?v=1"></script>
+  <link rel="stylesheet" href="/assets/css/girl-theme.css?v=3" />
+  <script src="/assets/js/girl-palette-boot.js?v=2"></script>
 `;
-const THEME_BODY_SNIPPET = `<script src="/assets/js/girl-palette-boot.js?v=1"></script>\n<script type="module" src="/assets/js/theme.js?v=5"></script>`;
+const THEME_BODY_SNIPPET = `<script src="/assets/js/girl-palette-boot.js?v=2"></script>\n<script type="module" src="/assets/js/theme.js?v=5"></script>`;
