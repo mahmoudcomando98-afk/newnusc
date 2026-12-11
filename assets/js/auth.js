@@ -3,7 +3,8 @@
  * لا توجد كلمات مرور: الكود يكافئ الهوية. الجلسة حقيقية من Supabase.
  */
 
-import { supabase, getSession, getProfile } from './supabase.js';
+import { supabase, getSession, getProfile, readProfileCache } from './supabase.js';
+import { applyPaletteFromProfile, applyPaletteFromGender } from './palette.js';
 import { reportPlatformIssue } from './report-issue.js';
 
 import {
@@ -203,6 +204,7 @@ export async function protectPage({ adminOnly = false } = {}) {
       return null;
     }
   }
+  try { applyPaletteFromProfile(profile || readProfileCache()); } catch {}
   return { session, profile, user: session.user };
 }
 
@@ -273,9 +275,18 @@ export function initLoginPage() {
         if (uid && (await checkBannedAndGo(uid))) return;
 
         let name = String(data?.full_name || '').trim();
-        if (!name && uid) {
+        if (uid) {
           try {
             const p = await getProfile(uid);
+            if (p) {
+              applyPaletteFromProfile(p);
+              if (!name) name = String(p?.full_name || p?.name || '').trim();
+            }
+          } catch { /* ignore */ }
+        }
+        if (!name && uid) {
+          try {
+            const p = readProfileCache();
             name = String(p?.full_name || p?.name || '').trim();
           } catch { /* ignore */ }
         }
