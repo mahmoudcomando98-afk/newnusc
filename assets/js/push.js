@@ -91,14 +91,36 @@ async function saveSubscription(subscription, userId) {
 }
 
 async function getOrCreateSubscription(reg) {
+  const key = urlBase64ToUint8Array(VAPID_PUBLIC);
   let sub = await reg.pushManager.getSubscription();
-  if (sub) return sub;
+  if (sub) {
+    try {
+      const json = sub.toJSON();
+      if (json && json.keys && json.keys.p256dh) return sub;
+    } catch {
+      /* ignore */
+    }
+  }
 
-  sub = await reg.pushManager.subscribe({
-    userVisibleOnly: true,
-    applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC)
-  });
-  return sub;
+  try {
+    sub = await reg.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: key
+    });
+    return sub;
+  } catch (err) {
+    try {
+      const old = await reg.pushManager.getSubscription();
+      if (old) await old.unsubscribe();
+    } catch {
+      /* ignore */
+    }
+    sub = await reg.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: key
+    });
+    return sub;
+  }
 }
 
 export async function showLocalNotification(title, options = {}) {
@@ -193,7 +215,24 @@ export async function initPushNotifications(userId, opts = {}) {
 }
 
 export async function enablePushFromUserGesture(userId) {
-  return initPushNotifications(userId, { welcome: true, requestPermission: true });
+  /* طلب الإذن لازم يكون أول حاجة في مسار ضغطة المستخدم */
+  if (!pushSupported()) return { ok: false, reason: 'unsupported' };
+  if (!userId) return { ok: false, reason: 'no-user' };
+
+  let permission = Notification.permission;
+  if (permission === 'default') {
+    try {
+      permission = await Notification.requestPermission();
+    } catch (err) {
+      return { ok: false, reason: 'request-failed', detail: String(err && err.message ? err.message : err) };
+    }
+  }
+
+  if (permission !== 'granted') {
+    return { ok: false, reason: permission === 'denied' ? 'denied' : 'not-granted' };
+  }
+
+  return initPushNotifications(userId, { welcome: true, requestPermission: false });
 }
 
 export async function countPushDevices() {
@@ -212,7 +251,6 @@ async function readFunctionsError(error, data) {
   if (data?.error) return String(data.error);
   if (!error) return 'تعذر إرسال إشعار التليفون';
 
-  // supabase-js v2: body often on error.context
   try {
     const ctx = error.context;
     if (ctx && typeof ctx.json === 'function') {
