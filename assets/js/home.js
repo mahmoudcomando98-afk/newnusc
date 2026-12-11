@@ -15,6 +15,7 @@ import {
   computeQuizStatus
 } from './utils.js';
 import { supabase, readProfileCache } from './supabase.js';
+import { applyPaletteFromProfile } from './palette.js';
 import { freshnessBadgesHtml, touchLastVisit } from './freshness.js';
 import { cachedStaleWhileRevalidate, cacheRemove } from './cache.js';
 import {
@@ -36,6 +37,7 @@ async function init() {
   try {
     try {
       const cached = readProfileCache();
+      if (cached) applyPaletteFromProfile(cached);
       const welcomeEarly = document.getElementById('welcome-name');
       if (cached?.full_name && welcomeEarly && welcomeEarly.textContent === 'مرحبًا') {
         welcomeEarly.textContent = 'أهلاً، ' + cached.full_name;
@@ -46,6 +48,7 @@ async function init() {
     const result = await protectPage();
     if (!result) return;
     profile = result.profile || null;
+    try { if (profile) applyPaletteFromProfile(profile); } catch {}
     setActiveNav('home');
     initIcons();
     setupUserChip();

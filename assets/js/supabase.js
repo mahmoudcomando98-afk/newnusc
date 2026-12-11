@@ -533,6 +533,33 @@ export async function getProfile(userId = null) {
 }
 
 /* كاش محلي لآخر بروفايل — بيخلي البيانات تظهر فورًا حتى قبل ما الشبكة ترد */
+
+function syncPaletteFromProfile(profile) {
+  try {
+    const g = String(profile?.gender || '').trim().toLowerCase();
+    const girl =
+      g === 'female' ||
+      g === 'f' ||
+      g === 'girl' ||
+      g === 'أنثى' ||
+      g === 'انثى' ||
+      g === 'بنت' ||
+      g === 'شابة';
+    if (girl) {
+      localStorage.setItem('comando-palette', 'girl');
+      const path = String(location.pathname || '').toLowerCase();
+      if (!/login|register|signup|sign-up/.test(path)) {
+        document.documentElement.setAttribute('data-palette', 'girl');
+      }
+    } else if (g) {
+      localStorage.removeItem('comando-palette');
+      document.documentElement.removeAttribute('data-palette');
+    }
+  } catch {
+    /* ignore */
+  }
+}
+
 const PROFILE_CACHE_KEY = 'comando-last-profile';
 const PROFILE_CACHE_TTL = 7 * 24 * 60 * 60 * 1000;
 
@@ -543,6 +570,7 @@ function saveProfileCache(profile) {
       PROFILE_CACHE_KEY,
       JSON.stringify({ t: Date.now(), profile })
     );
+    syncPaletteFromProfile(profile);
   } catch {
     /* private mode */
   }
@@ -569,10 +597,12 @@ export function patchProfileCache(patch) {
   try {
     const current = readProfileCache();
     if (!current?.id) return;
+    const next = { ...current, ...patch };
     localStorage.setItem(
       PROFILE_CACHE_KEY,
-      JSON.stringify({ t: Date.now(), profile: { ...current, ...patch } })
+      JSON.stringify({ t: Date.now(), profile: next })
     );
+    syncPaletteFromProfile(next);
   } catch {
     /* ignore */
   }
