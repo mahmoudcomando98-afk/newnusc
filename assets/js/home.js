@@ -85,14 +85,26 @@ function setupPushBanner(userId) {
   const banner = document.getElementById('push-enable-banner');
   const btn = document.getElementById('enable-push-btn');
   if (!banner || !btn || !userId) return;
-  const setDeniedHelp = () => {
+  const setDeniedHelp = (showFeedback = false) => {
     banner.classList.remove('hidden');
+    banner.dataset.pushState = 'denied';
     btn.disabled = false;
     btn.textContent = 'تفعيل';
+    btn.setAttribute('aria-describedby', 'push-enable-help');
     const help = banner.querySelector('.push-enable-inner p');
     if (help) {
       help.textContent =
-        'الإشعارات مرفوضة أو مغلقة. اضغط تفعيل لطلب الإذن؛ وإذا كان المتصفح رافضًا، اسمح بالإشعارات من إعدادات الموقع أو التطبيق، بعدين ارجع واضغط تفعيل. Chrome: القفل بجانب الرابط → الإشعارات → سماح.';
+        'الإشعارات مرفوضة أو مغلقة. لازم تسمح بالإشعارات من إعدادات الموقع أو التطبيق. Android Chrome: ⋮ → الإعدادات → الموقع → الإشعارات، أو إعدادات الهاتف → التطبيقات → Chrome → الإشعارات → السماح. iPhone / iPad: الإعدادات → الإشعارات، أو الإعدادات → Safari → الإشعارات، ثم اسمح لهذا الموقع/التطبيق. Browser: القفل بجانب الرابط → الإشعارات → سماح. بعدين ارجع واضغط تفعيل.';
+      help.classList.add('push-enable-help--denied');
+      help.setAttribute('role', 'alert');
+    }
+    if (showFeedback) {
+      try { banner.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch {}
+      import('./utils.js')
+        .then(({ showToast }) => {
+          showToast('الإشعارات مرفوضة. افتح إعدادات الموقع أو التطبيق واسمح بالإشعارات، بعدين اضغط تفعيل.', 'error');
+        })
+        .catch(() => {});
     }
   };
   import('./push.js')
@@ -119,7 +131,7 @@ function setupPushBanner(userId) {
               showToast('سيتم ارسال الاشعارات المهمه اليك', 'success');
             } catch {}
           } else if (res.reason === 'denied') {
-            setDeniedHelp();
+            setDeniedHelp(true);
           } else {
             btn.disabled = false;
             btn.textContent = 'تفعيل';

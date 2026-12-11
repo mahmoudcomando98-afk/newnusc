@@ -64,6 +64,21 @@
 }
 .push-enable-banner .push-enable-help { padding-inline: 2px; }
 
+.push-enable-banner .push-enable-inner p.push-enable-help--denied {
+  margin-top: 4px !important;
+  padding: 10px 12px !important;
+  border: 1px solid color-mix(in srgb, var(--danger, #b83d3d) 34%, var(--border)) !important;
+  border-radius: 10px !important;
+  background: color-mix(in srgb, var(--danger, #b83d3d) 8%, var(--surface)) !important;
+  color: var(--text) !important;
+  animation: push-enable-denied-pulse .45s ease-out;
+}
+
+@keyframes push-enable-denied-pulse {
+  0% { border-color: var(--danger, #b83d3d); box-shadow: 0 0 0 4px color-mix(in srgb, var(--danger, #b83d3d) 16%, transparent); }
+  100% { border-color: color-mix(in srgb, var(--danger, #b83d3d) 34%, var(--border)); box-shadow: none; }
+}
+
 .push-enable-banner .push-enable-inner .push-enable-features {
   list-style: none !important;
   margin: 0 !important;
