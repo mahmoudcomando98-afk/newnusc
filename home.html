@@ -37,6 +37,7 @@
   <link rel="stylesheet" href="/assets/css/mobile-polish.css?v=comando-1" />
   <link rel="stylesheet" href="/assets/css/home-subjects.css?v=4" />
   <link rel="stylesheet" href="/assets/css/home-notice.css?v=2" />
+  <link rel="stylesheet" href="/assets/css/home-feed.css?v=2" />
   <link rel="stylesheet" href="/assets/css/live-online.css?v=1" />
   <link rel="stylesheet" href="/assets/css/features-polish.css?v=1" />
   <link rel="stylesheet" href="/assets/css/offline-wa.css?v=2" />
@@ -163,19 +164,35 @@
         <div class="section-header"><div><h2>المواد</h2></div><a href="/subjects.html" class="section-more">الكل</a></div>
         <div id="subjects-list" class="home-subject-grid"></div>
       </section>
-      <div class="home-two-col">
-        <section class="section home-section">
-          <div class="section-header"><div><h2>آخر المحاضرات</h2></div><a href="/subjects.html" class="section-more">المزيد</a></div>
-          <div id="lectures-list" class="card"></div>
-        </section>
-        <section class="section home-section">
-          <div class="section-header"><div><h2>الكويزات</h2></div><a href="/quizzes.html" class="section-more">الكل</a></div>
-          <div id="quizzes-list" class="card"></div>
-        </section>
-      </div>
-      <section class="section home-section">
-        <div class="section-header"><div><h2>أحدث الملفات</h2></div><a href="/updates.html" class="section-more">الكل</a></div>
-        <div id="materials-list" class="card"></div>
+      <section class="section home-section home-feed-section" aria-labelledby="home-lectures-title">
+        <div class="section-header home-feed-header">
+          <div class="home-feed-heading">
+            <h2 id="home-lectures-title">آخر المحاضرات</h2>
+            <p>أحدث المحاضرات المضافة إلى موادك</p>
+          </div>
+          <a href="/subjects.html" class="section-more">كل المحاضرات</a>
+        </div>
+        <div id="lectures-list" class="home-feed-panel" aria-live="polite"></div>
+      </section>
+      <section class="section home-section home-feed-section" aria-labelledby="home-quizzes-title">
+        <div class="section-header home-feed-header">
+          <div class="home-feed-heading">
+            <h2 id="home-quizzes-title">الكويزات</h2>
+            <p>الكويزات المتاحة والقادمة، مرتبة حسب الأولوية</p>
+          </div>
+          <a href="/quizzes.html" class="section-more">كل الكويزات</a>
+        </div>
+        <div id="quizzes-list" class="home-feed-panel" aria-live="polite"></div>
+      </section>
+      <section class="section home-section home-feed-section" aria-labelledby="home-materials-title">
+        <div class="section-header home-feed-header">
+          <div class="home-feed-heading">
+            <h2 id="home-materials-title">أحدث الملفات</h2>
+            <p>آخر الملفات المضافة من كل المواد</p>
+          </div>
+          <a href="/updates.html" class="section-more">كل التحديثات</a>
+        </div>
+        <div id="materials-list" class="home-feed-panel" aria-live="polite"></div>
       </section>
       <footer class="site-footer" role="contentinfo">
         <strong class="footer-brand">COMANDO</strong>
@@ -196,7 +213,7 @@
   <script type="module" src="/assets/js/native-app.js?v=2"></script>
   <script type="module" src="/assets/js/app-update.js?v=1"></script>
   <script type="module" src="/assets/js/push-enable-boot.js?v=1"></script>
-  <script type="module" src="/assets/js/home.js?v=push-fix-1"></script>
+  <script type="module" src="/assets/js/home.js?v=home-feed-rows-1"></script>
   <script type="module" src="/assets/js/home-features.js?v=1"></script>
   <script type="module">
     import { onConnectivityChange } from '/assets/js/utils.js?v=fast-3';

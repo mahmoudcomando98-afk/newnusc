@@ -6,6 +6,9 @@ import {
   escapeHtml,
   timeAgo,
   formatTime,
+  formatDate,
+  formatFileSize,
+  materialTypeLabel,
   showEmpty,
   showError,
   initIcons,
@@ -411,6 +414,41 @@ async function loadSubjects() {
   }
 }
 
+function feedChip(icon, label) {
+  const text = String(label || '').trim();
+  if (!text) return '';
+  return (
+    '<span class="home-feed-chip"><span data-icon="' +
+    escapeHtml(icon) +
+    '" aria-hidden="true"></span><span>' +
+    escapeHtml(text) +
+    '</span></span>'
+  );
+}
+
+function feedDateLabel(value) {
+  if (!value) return '';
+  return formatDate(value, { weekday: 'short', day: 'numeric', month: 'short' });
+}
+
+function quizTimeLabel(q) {
+  const raw = q?.start_at || q?.quiz_date || '';
+  const match = String(raw).match(/[T ](\d{2}:\d{2})/);
+  return match ? formatTime(match[1]) : '';
+}
+
+function friendlyFileType(material) {
+  const raw = String(material?.file_type || '').trim();
+  const mime = raw.toLowerCase();
+  if (mime === 'application/pdf' || mime === 'pdf') return 'PDF';
+  if (mime.startsWith('image/')) return 'صورة';
+  if (mime.includes('presentation') || mime.includes('powerpoint')) return 'عرض تقديمي';
+  if (mime.includes('word') || mime.includes('document')) return 'مستند Word';
+  if (mime.includes('spreadsheet') || mime.includes('excel')) return 'Excel';
+  if (raw && raw.length <= 12) return raw.toUpperCase();
+  return materialTypeLabel(material?.material_type) || raw || 'ملف';
+}
+
 function renderLectures(feed) {
   const el = document.getElementById('lectures-list');
   if (!el) return;
@@ -420,20 +458,38 @@ function renderLectures(feed) {
     return;
   }
   el.innerHTML = list
-    .map(
-      (item) =>
-        '<a class="list-item" href="' +
-        (item.href || '/subjects.html') +
-        '" style="text-decoration:none;color:inherit"><div class="list-item-icon" data-icon="book-open"></div><div class="list-item-body"><div class="list-item-title">' +
-        escapeHtml(item.title) +
-        ' ' +
+    .map((item) => {
+      const href =
+        item._kind === 'lecture' && item.id
+          ? '/lecture-details.html?id=' + encodeURIComponent(item.id)
+          : item.subject_id
+            ? '/subject-details.html?id=' + encodeURIComponent(item.subject_id)
+            : item.href || '/subjects.html';
+      const lectureBadge = item.lecture_number
+        ? 'محاضرة ' + escapeHtml(item.lecture_number)
+        : item._kind === 'lecture'
+          ? 'محاضرة'
+          : 'ملف محاضرة';
+      const dateLabel = item.lecture_date
+        ? feedDateLabel(item.lecture_date)
+        : timeAgo(item.created_at);
+      return (
+        '<a class="home-feed-row home-feed-row--lecture" href="' +
+        escapeHtml(href) +
+        '" aria-label="' +
+        escapeHtml(item.title || 'محاضرة') +
+        '"><span class="home-feed-row__rail" aria-hidden="true"><span class="home-feed-row__icon" data-icon="book-open"></span></span><span class="home-feed-row__main"><span class="home-feed-row__title-line"><span class="home-feed-row__title">' +
+        escapeHtml(item.title || 'محاضرة') +
+        '</span>' +
         freshnessBadgesHtml(item) +
-        '</div><div class="list-item-desc">' +
-        escapeHtml(item.subject) +
-        ' · ' +
-        timeAgo(item.created_at) +
-        '</div></div></a>'
-    )
+        '</span><span class="home-feed-row__meta">' +
+        feedChip('book', item.subject) +
+        feedChip('clock', dateLabel) +
+        '</span></span><span class="home-feed-row__end"><span class="home-feed-badge">' +
+        lectureBadge +
+        '</span><span class="home-feed-row__cta"><span>افتح المحاضرة</span><span class="home-feed-row__arrow" aria-hidden="true">←</span></span></span></a>'
+      );
+    })
     .join('');
   initIcons();
 }
@@ -444,8 +500,16 @@ async function loadLectures() {
   try {
     cacheRemove('home:lectures');
     const data = await cachedStaleWhileRevalidate(
-      'home:lectures_v3',
-      () => fetchLectureFeed(8),
+      'home:lectures_v4',
+      async () => {
+        const rows = await fetchLectureFeed(12);
+        const ids = [...new Set(rows.map((item) => item.subject_id).filter(Boolean))];
+        const names = await fetchSubjectNames(ids);
+        return rows.map((item) => ({
+          ...item,
+          subject: names[item.subject_id] || item.subject || ''
+        }));
+      },
       { ttlMs: TTL, onUpdate: renderLectures }
     );
     renderLectures(data);
@@ -469,21 +533,40 @@ function renderQuizzes(rows, subjectNames) {
       return sa - sb;
     });
   const preferred = ranked.filter((x) => x.st === 'open' || x.st === 'upcoming');
-  const list = (preferred.length ? preferred : ranked).slice(0, 4);
+  const list = (preferred.length ? preferred : ranked).slice(0, 3);
   if (!list.length) {
     showEmpty(el, 'لا توجد كويزات حالياً.');
     return;
   }
   el.innerHTML = list
     .map(({ q, st }) => {
+      const statusLabel = quizStatusLabel(st);
+      const cta =
+        st === 'open' ? 'ابدأ الآن' : st === 'upcoming' ? 'شوف الموعد' : 'عرض الكويز';
+      const dateLabel = feedDateLabel(q.start_at || q.quiz_date || q.created_at);
+      const timeLabel = quizTimeLabel(q);
+      const durationLabel =
+        q.duration_minutes && Number(q.duration_minutes) > 0
+          ? Number(q.duration_minutes) + ' دقيقة'
+          : '';
       return (
-        '<a class="list-item" href="/quizzes.html" style="text-decoration:none;color:inherit"><div class="list-item-icon" data-icon="clipboard"></div><div class="list-item-body"><div class="list-item-title">' +
+        '<a class="home-feed-row home-feed-row--quiz home-feed-row--quiz-' +
+        escapeHtml(st) +
+        '" href="/quizzes.html" aria-label="' +
+        escapeHtml((q.title || 'كويز') + (statusLabel ? ' - ' + statusLabel : '')) +
+        '"><span class="home-feed-row__rail" aria-hidden="true"><span class="home-feed-row__icon" data-icon="clipboard"></span></span><span class="home-feed-row__main"><span class="home-feed-row__title-line"><span class="home-feed-row__title">' +
         escapeHtml(q.title || 'كويز') +
-        '</div><div class="list-item-desc">' +
-        escapeHtml((subjectNames && subjectNames[q.subject_id]) || '') +
-        ' · ' +
-        escapeHtml(quizStatusLabel(st)) +
-        '</div></div></a>'
+        '</span></span><span class="home-feed-row__meta">' +
+        feedChip('book', (subjectNames && subjectNames[q.subject_id]) || '') +
+        feedChip('calendar', dateLabel) +
+        feedChip('clock', timeLabel || durationLabel) +
+        '</span></span><span class="home-feed-row__end"><span class="home-feed-badge home-feed-badge--' +
+        escapeHtml(st) +
+        '">' +
+        escapeHtml(statusLabel) +
+        '</span><span class="home-feed-row__cta"><span>' +
+        escapeHtml(cta) +
+        '</span><span class="home-feed-row__arrow" aria-hidden="true">←</span></span></span></a>'
       );
     })
     .join('');
@@ -561,19 +644,26 @@ function renderMaterials(rows, subjectNames) {
       const href = material.subject_id
         ? '/subject-details.html?id=' + encodeURIComponent(material.subject_id)
         : '/subjects.html';
+      const typeLabel = friendlyFileType(material);
+      const sizeLabel = material.file_size ? formatFileSize(material.file_size) : '';
+      const pinnedLabel = material.is_pinned ? 'مثبّت' : '';
       return (
-        '<a class="list-item" href="' +
+        '<a class="home-feed-row home-feed-row--material" href="' +
         escapeHtml(href) +
-        '" style="text-decoration:none;color:inherit"><div class="list-item-icon" data-icon="file"></div><div class="list-item-body"><div class="list-item-title">' +
+        '" aria-label="' +
         escapeHtml(material.title || 'ملف') +
-        ' ' +
+        '"><span class="home-feed-row__rail" aria-hidden="true"><span class="home-feed-row__icon" data-icon="file"></span></span><span class="home-feed-row__main"><span class="home-feed-row__title-line"><span class="home-feed-row__title">' +
+        escapeHtml(material.title || 'ملف') +
+        '</span>' +
         freshnessBadgesHtml(material) +
-        '</div><div class="list-item-desc">' +
-        escapeHtml(subjectName) +
-        (material.file_type ? ' · ' + escapeHtml(material.file_type) : '') +
-        ' · ' +
-        timeAgo(material.created_at) +
-        '</div></div></a>'
+        '</span><span class="home-feed-row__meta">' +
+        feedChip('book', subjectName) +
+        feedChip('clock', timeAgo(material.created_at)) +
+        feedChip('file', sizeLabel) +
+        feedChip('pin', pinnedLabel) +
+        '</span></span><span class="home-feed-row__end"><span class="home-feed-badge">' +
+        escapeHtml(typeLabel) +
+        '</span><span class="home-feed-row__cta"><span>عرض الملف</span><span class="home-feed-row__arrow" aria-hidden="true">←</span></span></span></a>'
       );
     })
     .join('');
