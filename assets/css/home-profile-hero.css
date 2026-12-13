@@ -1,4 +1,4 @@
-/* Prominent home profile hero — avatar-first, theme-aware through CSS variables. */
+/* Prominent home profile hero — avatar display only; upload lives on the profile page. */
 .home-profile-hero {
   position: relative !important;
   overflow: hidden !important;
@@ -55,37 +55,33 @@
   display: none !important;
 }
 
-.home-profile-avatar-edit {
-  position: absolute;
-  inset-block-end: 1px;
-  inset-inline-end: 1px;
-  width: 32px;
-  height: 32px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0 !important;
-  border: 2px solid var(--surface) !important;
-  border-radius: 999px !important;
-  background: var(--grad-brand, var(--primary)) !important;
-  color: #fff !important;
-  box-shadow: 0 5px 14px rgba(15, 23, 42, .18) !important;
+.home-profile-avatar--placeholder {
+  border-style: dashed !important;
+  border-color: color-mix(in srgb, var(--primary) 45%, var(--border)) !important;
+  background: color-mix(in srgb, var(--primary-light) 82%, var(--surface)) !important;
+  color: var(--primary-dark) !important;
   cursor: pointer;
+  font-family: inherit;
 }
 
-.home-profile-avatar-edit svg {
-  width: 15px;
-  height: 15px;
+.home-profile-avatar--placeholder svg {
+  width: 34px;
+  height: 34px;
   display: block;
 }
 
-.home-profile-avatar-edit:hover {
-  filter: brightness(1.08);
+.home-profile-avatar--placeholder:hover {
+  filter: brightness(1.04);
 }
 
-.home-profile-avatar-edit:disabled {
+.home-profile-avatar--placeholder:disabled {
   cursor: wait;
   opacity: .65;
+}
+
+.home-profile-avatar--placeholder[hidden],
+.home-profile-avatar[hidden] {
+  display: none !important;
 }
 
 .home-profile-copy {
@@ -150,194 +146,96 @@
   height: 16px;
 }
 
-.home-profile-status {
-  min-height: 1.4em;
-  margin: 7px 0 0 !important;
-  color: var(--text-muted) !important;
-  font-size: 0.76rem !important;
-  font-weight: 700;
-  line-height: 1.5 !important;
-}
-
-.home-profile-status:empty {
-  display: none;
-}
-
-.home-profile-status.is-success {
-  color: var(--success) !important;
-}
-
-.home-profile-status.is-error {
-  color: var(--danger) !important;
-}
-
 @media (max-width: 640px) {
   .home-profile-hero {
-    margin-bottom: 12px !important;
-    padding: 11px 12px !important;
-    border-radius: 16px !important;
+    margin-bottom: 14px !important;
+    padding: 13px 14px !important;
+    border-radius: 18px !important;
   }
 
   .home-profile-card {
-    display: grid;
-    grid-template-columns: 52px minmax(0, 1fr);
-    column-gap: 10px;
-    row-gap: 8px;
-    align-items: start;
+    align-items: flex-start;
+    gap: 11px;
     text-align: start;
   }
 
-  .home-profile-avatar-wrap {
-    grid-column: 1;
-    grid-row: 1;
+  .home-profile-avatar {
+    width: 68px;
+    height: 68px;
+    border-width: 2px !important;
+    font-size: 1.55rem;
+  }
+
+  .home-profile-avatar--placeholder svg {
+    width: 26px;
+    height: 26px;
   }
 
   .home-profile-copy {
-    display: contents;
+    width: auto;
   }
 
   .home-profile-kicker {
-    grid-column: 2;
-    margin: 0 !important;
-    font-size: 0.64rem !important;
-    line-height: 1.35 !important;
+    font-size: 0.66rem !important;
   }
 
   .home-profile-hero h1 {
-    grid-column: 2;
-    margin: 1px 0 0 !important;
-    font-size: 1.08rem !important;
-    line-height: 1.25 !important;
+    font-size: 1.18rem !important;
+    line-height: 1.3 !important;
   }
 
   .home-profile-subtitle {
-    grid-column: 2;
-    display: -webkit-box;
-    overflow: hidden;
-    font-size: 0.76rem !important;
-    line-height: 1.45 !important;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 1;
-  }
-
-  .home-profile-avatar {
-    width: 52px;
-    height: 52px;
-    border-width: 2px !important;
-    font-size: 1.3rem;
-  }
-
-  .home-profile-avatar-edit {
-    width: 24px;
-    height: 24px;
-    border-width: 2px !important;
-  }
-
-  .home-profile-avatar-edit svg {
-    width: 11px;
-    height: 11px;
+    font-size: 0.8rem !important;
+    line-height: 1.55 !important;
   }
 
   .home-profile-actions {
-    grid-column: 1 / -1;
-    display: grid !important;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    width: auto;
     gap: 6px;
-    margin-top: 1px;
+    margin-top: 9px;
   }
 
   .home-profile-actions .btn,
   .home-profile-actions .hero-secondary-link {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
+    flex: 0 1 auto;
     width: auto;
-    min-width: 0;
-    min-height: 36px !important;
-    height: 36px !important;
-    padding: 4px 4px !important;
-    font-size: 0.7rem !important;
-    line-height: 1.2 !important;
-    white-space: nowrap;
+    min-height: 36px;
+    padding: 6px 11px !important;
+    font-size: 0.8rem !important;
   }
 
   .home-profile-actions .btn svg,
   .home-profile-actions .hero-secondary-link svg {
-    flex: 0 0 auto;
-    width: 13px;
-    height: 13px;
-  }
-
-  .home-profile-status {
-    grid-column: 1 / -1;
-    margin-top: 0 !important;
-    font-size: 0.72rem !important;
+    width: 15px;
+    height: 15px;
   }
 }
 
 @media (max-width: 400px) {
-  .home-profile-hero {
-    padding: 10px !important;
-  }
-
   .home-profile-card {
-    grid-template-columns: 46px minmax(0, 1fr);
-    column-gap: 8px;
-    row-gap: 7px;
+    gap: 9px;
   }
 
   .home-profile-avatar {
-    width: 46px;
-    height: 46px;
-    font-size: 1.15rem;
+    width: 60px;
+    height: 60px;
+    font-size: 1.35rem;
   }
 
-  .home-profile-avatar-edit {
-    width: 21px;
-    height: 21px;
-  }
-
-  .home-profile-avatar-edit svg {
-    width: 10px;
-    height: 10px;
+  .home-profile-avatar--placeholder svg {
+    width: 22px;
+    height: 22px;
   }
 
   .home-profile-hero h1 {
-    font-size: 1rem !important;
-  }
-
-  .home-profile-subtitle {
-    font-size: 0.73rem !important;
-  }
-
-  .home-profile-actions {
-    gap: 5px;
+    font-size: 1.08rem !important;
   }
 
   .home-profile-actions .btn,
   .home-profile-actions .hero-secondary-link {
-    min-height: 34px !important;
-    height: 34px !important;
-    padding: 4px 3px !important;
-    font-size: 0.66rem !important;
-  }
-
-  .home-profile-actions .btn svg,
-  .home-profile-actions .hero-secondary-link svg {
-    display: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .home-profile-avatar-edit {
-    transition: none !important;
-  }
-}
-
-@media print {
-  .home-profile-avatar-edit,
-  .home-profile-status {
-    display: none !important;
+    padding: 6px 9px !important;
+    font-size: 0.76rem !important;
   }
 }

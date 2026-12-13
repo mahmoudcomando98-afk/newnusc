@@ -11,6 +11,7 @@ import {
   materialTypeLabel,
   showEmpty,
   showError,
+  showToast,
   initIcons,
   setActiveNav,
   onConnectivityChange,
@@ -40,79 +41,65 @@ let homeAvatarBusy = false;
 
 function renderHomeAvatar(sourceProfile) {
   const wrap = document.getElementById('home-user-avatar');
+  const placeholder = document.getElementById('home-avatar-placeholder');
   const image = document.getElementById('home-user-avatar-image');
   const initial = document.getElementById('home-user-avatar-initial');
-  const label = document.getElementById('home-avatar-btn-label');
   if (!wrap || !image || !initial) return;
   const name = sourceProfile?.full_name || profile?.full_name || 'طالب';
   initial.textContent = avatarInitial(name);
   const avatarUrl = String(sourceProfile?.avatar_url || '').trim();
   if (avatarUrl) {
+    if (placeholder) placeholder.hidden = true;
+    wrap.hidden = false;
     image.onerror = () => {
       image.hidden = true;
       image.removeAttribute('src');
-      if (label) label.textContent = 'أضف صورتك';
+      wrap.hidden = true;
+      if (placeholder) placeholder.hidden = false;
     };
     image.src = avatarUrl;
     image.alt = name ? `صورة ${name}` : 'الصورة الشخصية';
     image.hidden = false;
-    if (label) label.textContent = 'تغيير الصورة';
   } else {
     image.hidden = true;
     image.removeAttribute('src');
     image.alt = '';
-    if (label) label.textContent = 'أضف صورتك';
+    wrap.hidden = true;
+    if (placeholder) placeholder.hidden = false;
   }
 }
 
-function setHomeAvatarStatus(message, type = '') {
-  const status = document.getElementById('home-avatar-status');
-  if (!status) return;
-  status.textContent = message || '';
-  status.className = `home-profile-status${type ? ` is-${type}` : ''}`;
-}
-
-function setHomeAvatarBusy(busy) {
-  homeAvatarBusy = busy;
-  const editButton = document.getElementById('home-avatar-edit');
-  const actionButton = document.getElementById('home-avatar-btn');
-  const label = document.getElementById('home-avatar-btn-label');
-  if (editButton) editButton.disabled = busy;
-  if (actionButton) actionButton.setAttribute('aria-busy', String(busy));
-  if (label) label.textContent = busy ? 'جاري الرفع...' : profile?.avatar_url ? 'تغيير الصورة' : 'أضف صورتك';
-}
-
 function setupHomeAvatarUpload() {
+  const placeholder = document.getElementById('home-avatar-placeholder');
   const input = document.getElementById('home-avatar-input');
-  const editButton = document.getElementById('home-avatar-edit');
-  const actionButton = document.getElementById('home-avatar-btn');
-  if (!input || input.dataset.bound === '1') return;
+  if (!placeholder || !input || input.dataset.bound === '1') return;
   input.dataset.bound = '1';
 
-  const openPicker = () => {
+  placeholder.addEventListener('click', () => {
     if (homeAvatarBusy || !profile?.id) return;
     input.click();
-  };
-  editButton?.addEventListener('click', openPicker);
-  actionButton?.addEventListener('click', openPicker);
+  });
 
   input.addEventListener('change', async () => {
     const file = input.files?.[0] || null;
     input.value = '';
     if (!file || !profile?.id || homeAvatarBusy) return;
-    setHomeAvatarBusy(true);
-    setHomeAvatarStatus('جاري تجهيز الصورة ورفعها إلى حسابك...');
+    homeAvatarBusy = true;
+    placeholder.disabled = true;
+    placeholder.setAttribute('aria-busy', 'true');
     try {
       const avatarUrl = await uploadProfileAvatar(file, profile.id);
       profile = { ...profile, avatar_url: avatarUrl };
       renderHomeAvatar(profile);
-      setHomeAvatarStatus('تم حفظ صورتك الشخصية بنجاح.', 'success');
+      showToast('تم حفظ صورتك الشخصية بنجاح.', 'success');
     } catch (error) {
       console.warn('[home] avatar upload failed:', error?.message || error);
-      setHomeAvatarStatus(error?.message || 'تعذر رفع الصورة. جرّب مرة أخرى.', 'error');
+      showToast(error?.message || 'تعذر رفع الصورة. جرّب مرة أخرى.', 'error');
       renderHomeAvatar(profile);
     } finally {
-      setHomeAvatarBusy(false);
+      homeAvatarBusy = false;
+      placeholder.disabled = false;
+      placeholder.removeAttribute('aria-busy');
     }
   });
 }
