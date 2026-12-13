@@ -38,6 +38,7 @@
   <link rel="stylesheet" href="/assets/css/home-subjects.css?v=4" />
   <link rel="stylesheet" href="/assets/css/home-notice.css?v=2" />
   <link rel="stylesheet" href="/assets/css/home-feed.css?v=2" />
+  <link rel="stylesheet" href="/assets/css/home-profile-hero.css?v=4" />
   <link rel="stylesheet" href="/assets/css/live-online.css?v=1" />
   <link rel="stylesheet" href="/assets/css/features-polish.css?v=1" />
   <link rel="stylesheet" href="/assets/css/offline-wa.css?v=2" />
@@ -102,14 +103,31 @@
   </header>
   <main class="page">
     <div class="container page-content">
-      <section class="home-hero">
-        <div class="home-hero-content">
-          <p class="home-kicker">منصة COMANDO التعليمية</p>
-          <h1 id="welcome-name">مرحبًا</h1>
-          <p>ملفات المواد، مواعيد الكويزات، وإعلانات الدكاترة.</p>
-          <div class="home-hero-actions">
-            <a href="/subjects.html" class="btn btn-gold"><span data-icon="book"></span> المواد</a>
-            <a href="/updates.html" class="hero-secondary-link"><span data-icon="refresh"></span> آخر التحديثات</a>
+      <section class="home-hero home-profile-hero" aria-labelledby="welcome-name">
+        <div class="home-profile-card">
+          <div class="home-profile-avatar-wrap">
+            <div id="home-user-avatar" class="home-profile-avatar" role="img" aria-label="الصورة الشخصية">
+              <span id="home-user-avatar-initial" aria-hidden="true">؟</span>
+              <img id="home-user-avatar-image" alt="" hidden />
+            </div>
+            <button type="button" id="home-avatar-edit" class="home-profile-avatar-edit" aria-label="تغيير الصورة الشخصية">
+              <span data-icon="camera" aria-hidden="true"></span>
+            </button>
+            <input id="home-avatar-input" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/*" hidden />
+          </div>
+          <div class="home-profile-copy">
+            <p class="home-profile-kicker">منصة COMANDO التعليمية</p>
+            <h1 id="welcome-name">مرحبًا</h1>
+            <p class="home-profile-subtitle">ملفات المواد، مواعيد الكويزات، وإعلانات الدكاترة.</p>
+            <div class="home-profile-actions">
+              <a href="/subjects.html" class="btn btn-gold"><span data-icon="book" aria-hidden="true"></span> المواد</a>
+              <a href="/updates.html" class="hero-secondary-link"><span data-icon="refresh" aria-hidden="true"></span> آخر التحديثات</a>
+              <button type="button" id="home-avatar-btn" class="btn btn-secondary">
+                <span data-icon="camera" aria-hidden="true"></span>
+                <span id="home-avatar-btn-label">أضف صورتك</span>
+              </button>
+            </div>
+            <p id="home-avatar-status" class="home-profile-status" role="status" aria-live="polite"></p>
           </div>
         </div>
       </section>

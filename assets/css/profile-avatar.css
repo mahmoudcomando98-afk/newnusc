@@ -1,0 +1,95 @@
+/* Profile avatar on the account page. */
+.profile-avatar-layout {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+
+.profile-avatar-layout .user-avatar {
+  position: relative;
+  flex: 0 0 auto;
+  width: 88px !important;
+  height: 88px !important;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 3px solid var(--surface) !important;
+  border-radius: 999px !important;
+  background: var(--grad-brand, linear-gradient(150deg, var(--primary), var(--primary-dark))) !important;
+  color: #fff !important;
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--primary) 22%, transparent), 0 0 0 1px color-mix(in srgb, var(--primary) 20%, var(--border)) !important;
+  font-size: 2rem !important;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.profile-avatar-layout .user-avatar img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+.profile-avatar-layout .user-avatar img.avatar-image-error {
+  display: none !important;
+}
+
+.profile-avatar-actions {
+  display: grid;
+  justify-items: start;
+  gap: 7px;
+  min-width: 0;
+}
+
+.profile-avatar-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  cursor: pointer;
+}
+
+.profile-avatar-btn[aria-disabled="true"] {
+  opacity: .65;
+  pointer-events: none;
+}
+
+.profile-avatar-btn svg {
+  width: 17px;
+  height: 17px;
+}
+
+.profile-avatar-status {
+  min-height: 1.4em;
+  margin: 0 !important;
+  color: var(--text-muted) !important;
+  font-size: 0.78rem !important;
+  font-weight: 700;
+  line-height: 1.55 !important;
+}
+
+.profile-avatar-status.is-success {
+  color: var(--success) !important;
+}
+
+.profile-avatar-status.is-error {
+  color: var(--danger) !important;
+}
+
+@media (max-width: 520px) {
+  .profile-avatar-layout {
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .profile-avatar-layout .user-avatar {
+    width: 72px !important;
+    height: 72px !important;
+    font-size: 1.65rem !important;
+  }
+}

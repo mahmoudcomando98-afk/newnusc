@@ -27,6 +27,37 @@ function statusBadge(row) {
   return '<span class="badge">لم يدخل بعد</span>';
 }
 
+function studentAvatarHtml(r) {
+  const name = String(r.full_name || r.code || '?').trim();
+  const initial = [...name][0]?.toUpperCase() || '?';
+  const image = r.avatar_url
+    ? '<img class="code-student-avatar-img" src="' + escapeHtml(r.avatar_url) + '" alt="" loading="lazy" />'
+    : '';
+  return (
+    '<span class="code-student-avatar" aria-hidden="true"><span>' +
+    escapeHtml(initial) +
+    '</span>' +
+    image +
+    '</span>'
+  );
+}
+
+function studentNameCellHtml(r) {
+  return (
+    '<span class="code-student-cell">' +
+    studentAvatarHtml(r) +
+    '<span class="code-student-name">' +
+    escapeHtml(r.full_name || '') +
+    '</span></span>'
+  );
+}
+
+function bindStudentAvatarFallbacks(root) {
+  root?.querySelectorAll('.code-student-avatar-img').forEach((img) => {
+    img.addEventListener('error', () => img.remove(), { once: true });
+  });
+}
+
 function genderPill(g) {
   if (g === 'male') return '<span class="badge badge-m">شاب</span>';
   if (g === 'female') return '<span class="badge badge-f">شابة</span>';
@@ -137,7 +168,7 @@ function renderList() {
         '<tr data-id="' +
         escapeHtml(r.id) +
         '"><td>' +
-        escapeHtml(r.full_name || '') +
+        studentNameCellHtml(r) +
         '</td><td><span class="code-pill">' +
         escapeHtml(r.code || '') +
         '</span></td><td><span class="badge ' +
@@ -163,8 +194,10 @@ function renderList() {
           escapeHtml(r.id) +
           '">' +
           '<div class="code-card-top"><div class="code-card-name">' +
+          studentAvatarHtml(r) +
+          '<span>' +
           escapeHtml(r.full_name || '') +
-          '</div><span class="badge ' +
+          '</span></div><span class="badge ' +
           role.cls +
           '">' +
           role.text +
@@ -183,6 +216,8 @@ function renderList() {
       })
       .join('');
   }
+  bindStudentAvatarFallbacks(tbody);
+  bindStudentAvatarFallbacks(mobile);
 }
 
 async function loadCodes() {
@@ -194,7 +229,30 @@ async function loadCodes() {
       .order('full_name', { ascending: true })
       .limit(10000);
     if (error) throw error;
-    state.rows = data || [];
+    const codeRows = data || [];
+    const linkedIds = [...new Set(codeRows.map((r) => r.linked_user_id).filter(Boolean))];
+    const avatarByUserId = {};
+    if (linkedIds.length) {
+      try {
+        const { data: profiles, error: profilesError } = await supabase
+          .from('profiles')
+          .select('id, avatar_url')
+          .in('id', linkedIds);
+        if (profilesError) {
+          console.warn('[codes] avatar load skipped:', profilesError.message);
+        } else {
+          (profiles || []).forEach((profile) => {
+            if (profile?.id) avatarByUserId[profile.id] = profile.avatar_url || null;
+          });
+        }
+      } catch (avatarErr) {
+        console.warn('[codes] avatar load skipped:', avatarErr?.message || avatarErr);
+      }
+    }
+    state.rows = codeRows.map((r) => ({
+      ...r,
+      avatar_url: r.linked_user_id ? avatarByUserId[r.linked_user_id] || null : null
+    }));
     updateCounts();
     renderList();
   } catch (err) {
