@@ -15,14 +15,14 @@ const CAIRO_HEAD_SNIPPET = `
 
 const THEME_HEAD_SNIPPET = `
   <style id="comando-boot-hide">html.comando-booting{visibility:hidden!important}</style>
-  <script id="comando-theme-init">(function(){try{document.documentElement.classList.add('comando-booting');}catch(e0){}try{var t=localStorage.getItem('comando-theme');if(t!=='dark'&&t!=='light'){t='light';}}catch(e){t='light';}document.documentElement.setAttribute('data-theme',t);try{var p=null;try{p=localStorage.getItem('comando-palette')}catch(e1){}if(p!=='girl'){try{var raw=localStorage.getItem('comando-last-profile');if(raw){var j=JSON.parse(raw);var prof=(j&&j.profile)||j||{};var g=String(prof.gender||'').toLowerCase();if(g==='female'||g==='f'||g==='girl'||g==='أنثى'||g==='انثى'||g==='بنت'||g==='شابة'||g==='أنثي'||g==='انثي'){p='girl';try{localStorage.setItem('comando-palette','girl')}catch(e2){}}}}catch(e3){}}var path=(window.location.pathname||'').toLowerCase();var skip=/login|register|signup|sign-up/.test(path);if(p==='girl'&&!skip){document.documentElement.setAttribute('data-palette','girl');}else if(!skip){document.documentElement.removeAttribute('data-palette');}}catch(e){}try{document.documentElement.classList.remove('comando-booting');var hs=document.getElementById('comando-boot-hide');if(hs)hs.remove();}catch(e4){}})();</script>
+  <script id="comando-theme-init">(function(){try{document.documentElement.classList.add('comando-booting');}catch(e0){}try{var t=localStorage.getItem('comando-theme');if(t!=='dark'&&t!=='light'){t='light';}}catch(e){t='light';}document.documentElement.setAttribute('data-theme',t);try{var p=null;try{p=localStorage.getItem('comando-palette')}catch(e1){}if(p!=='girl'){try{var raw=localStorage.getItem('comando-last-profile');if(raw){var j=JSON.parse(raw);var prof=(j&&j.profile)||j||{};var g=String(prof.gender||'').toLowerCase();if(g==='female'||g==='f'||g==='girl'||g==='أنثى'||g==='انثى'||g==='بنت'||g==='شابة'||g==='أنثي'||g==='انثي'){p='girl';try{localStorage.setItem('comando-palette','girl')}catch(e2){}}}}catch(e3){}}var path=(window.location.pathname||'').toLowerCase();var skip=/login|register|signup|sign-up/.test(path);if(p==='girl'&&!skip){document.documentElement.setAttribute('data-palette','girl');}else if(p!=='girl'&&!skip){document.documentElement.removeAttribute('data-palette');}}catch(e){}try{setTimeout(function(){try{document.documentElement.classList.remove('comando-booting');var hs=document.getElementById('comando-boot-hide');if(hs)hs.remove();}catch(e5){}},1200);}catch(e6){}})();</script>
   <link rel="stylesheet" href="/assets/css/dark-theme.css?v=5" />
-  <link rel="stylesheet" href="/assets/css/girl-theme.css?v=3" />
-  <script src="/assets/js/girl-palette-boot.js?v=2"></script>
+  <link rel="stylesheet" href="/assets/css/girl-theme.css?v=4" />
+  <script src="/assets/js/girl-palette-boot.js?v=3"></script>
 `;
-const THEME_BODY_SNIPPET = `<script src="/assets/js/girl-palette-boot.js?v=2"></script>\n<script type="module" src="/assets/js/theme.js?v=5"></script>`;
+const THEME_BODY_SNIPPET = `<script src="/assets/js/girl-palette-boot.js?v=3"></script>\n<script type="module" src="/assets/js/theme.js?v=5"></script>`;
 const AI_ASSISTANT_HEAD_SNIPPET = `<link rel="stylesheet" href="/assets/css/ai-assistant.css?v=17" />`;
-const AI_ASSISTANT_BODY_SNIPPET = `<script type="module" src="/assets/js/ai-assistant.js?v=21"></script>`;
+const AI_ASSISTANT_BODY_SNIPPET = `<script type="module" src="/assets/js/ai-assistant.js?v=22"></script>`;
 const CHAT_ICON_HEAD_SNIPPET = `<link rel="stylesheet" href="/assets/css/chat-icon.css?v=1" />`;
 const CHAT_ICON_BODY_SNIPPET = `<script type="module" src="/assets/js/chat-icon.js?v=1"></script>`;
 const REDESIGN_HEAD_SNIPPET = `<link rel="stylesheet" href="/assets/css/redesign.css?v=12" />`;

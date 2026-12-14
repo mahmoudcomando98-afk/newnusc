@@ -497,39 +497,85 @@ function togglePanel() {
   else openPanel({ welcome: true });
 }
 
+// توحيد قيم الجنس (عربي/إنجليزي) → female | male | null
+function normalizeGender(raw) {
+  var g = String(raw == null ? '' : raw).trim().toLowerCase();
+  if (!g) return null;
+  if (
+    g === 'female' || g === 'f' || g === 'girl' ||
+    g === 'أنثى' || g === 'انثى' || g === 'بنت' || g === 'شابة' ||
+    g === 'أنثي' || g === 'انثي'
+  ) return 'female';
+  if (
+    g === 'male' || g === 'm' || g === 'boy' ||
+    g === 'ذكر' || g === 'ولد' || g === 'شاب'
+  ) return 'male';
+  return null;
+}
+
+// قراءة فورية من الكاش قبل أي طلب شبكة — عشان روبوت الشباب ميظهرش للبنات
+function genderFromCache() {
+  try {
+    if (localStorage.getItem('comando-palette') === 'girl') return 'female';
+  } catch (e0) {}
+  try {
+    var raw = localStorage.getItem('comando-last-profile');
+    if (!raw) return null;
+    var j = JSON.parse(raw);
+    var profile = (j && j.profile) || j || {};
+    return normalizeGender(profile.gender);
+  } catch (e1) {
+    return null;
+  }
+}
+
 // معرفة الجنس تلقائيًا من بروفايل الطالب (الاسم الأول — مفيش أي خانة للاختيار)
 function fetchGender() {
   return new Promise(function (resolve) {
-    var timer = setTimeout(function () { resolve(null); }, 1500);
-    function done(value) {
+    var cached = genderFromCache();
+    var settled = false;
+    function finish(value) {
+      if (settled) return;
+      settled = true;
       clearTimeout(timer);
-      resolve(value === 'male' || value === 'female' ? value : null);
+      resolve(value);
+    }
+    var timer = setTimeout(function () { finish(cached || null); }, 1500);
+    // لو الكاش جاهز — رجّعه فورًا عشان الروبوت الصح يظهر من غير انتظار شبكة
+    if (cached) {
+      finish(cached);
+      return;
     }
     try {
       var token = getToken();
-      if (!token) { done(null); return; }
+      if (!token) { finish(null); return; }
       var parts = String(token).split('.');
-      if (parts.length !== 3) { done(null); return; }
+      if (parts.length !== 3) { finish(null); return; }
       var payload = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')));
       var uid = payload && payload.sub;
-      if (!uid) { done(null); return; }
+      if (!uid) { finish(null); return; }
       fetch(SUPABASE_URL + '/rest/v1/profiles?select=gender&id=eq.' + encodeURIComponent(uid), {
         headers: { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + token }
       })
         .then(function (r) { return r.json(); })
         .then(function (rows) {
           var g = rows && rows[0] && rows[0].gender;
-          done(g);
+          finish(normalizeGender(g) || null);
         })
-        .catch(function () { done(null); });
+        .catch(function () { finish(null); });
     } catch (e) {
-      done(null);
+      finish(null);
     }
   });
 }
 
 function assistantTheme() {
-  return state.gender === 'female' ? 'female' : 'male';
+  if (state.gender === 'female') return 'female';
+  if (state.gender === 'male') return 'male';
+  // احتياطي: لو لسه مش معروف، اعتمد الكاش — ومتخليش الافتراضي ولد لو البنت متسجلة
+  var cached = genderFromCache();
+  if (cached === 'female') return 'female';
+  return 'male';
 }
 function robotFor() {
   return assistantTheme() === 'female' ? GIRL_ROBOT_SVG : BOY_ROBOT_SVG;
@@ -690,25 +736,48 @@ function init(attempt) {
   try { sessionStorage.removeItem('ai_auto_open_done'); } catch { /* ignore */ }
 
   state.messages = []; // دائمًا شات نظيف في كل صفحة
+  // جنس فوري من الكاش أولاً — روبوت البنات من أول لحظة بدون فلاش روبوت الشباب
+  var early = genderFromCache();
+  if (early) state.gender = early;
+
   // تعرف على الجنس تلقائيًا من البروفايل (مفيش خانة اختيار — كل حاجة ذكية)
   fetchGender().then(function (gender) {
-    state.gender = gender;
+    // متبدّلش لبنت→ولد بالغلط لو الشبكة رجعت null
+    if (gender) state.gender = gender;
+    else if (!state.gender) state.gender = genderFromCache();
+
     var skipPage = /login|register|signup|sign-up/.test((window.location.pathname || '').toLowerCase());
     try {
-      if (gender === 'female') {
+      if (state.gender === 'female') {
         localStorage.setItem('comando-palette', 'girl');
         if (skipPage) {
           document.documentElement.removeAttribute('data-palette');
         } else {
           document.documentElement.setAttribute('data-palette', 'girl');
         }
-      } else {
+      } else if (state.gender === 'male') {
+        // امسح ثيم البنات فقط لو الجنس صريح إنه ولد
         localStorage.removeItem('comando-palette');
         document.documentElement.removeAttribute('data-palette');
       }
+      // لو الجنس null: متعملش حاجة — سيّب الكاش/الـ attribute زي ما هما
     } catch { /* private mode */ }
+
+    // لو اللوحة اتبنت بالفعل بثيم صح، متبنيش تاني إلا لو الثيم اتغيّر
+    var existing = document.getElementById('ai-fab');
+    var want = assistantTheme();
+    if (existing && existing.classList.contains('ai-gender-' + want)) {
+      if (window.gsap) { rigRobot(); } else { loadGsapAsync(function () { rigRobot(); }); }
+      return;
+    }
+    if (existing) {
+      try { existing.remove(); } catch (e) {}
+      try {
+        var panel = document.getElementById('ai-panel');
+        if (panel) panel.remove();
+      } catch (e2) {}
+    }
     buildPanel();
-    // لو GSAP محمّلة بالفعل (من صفحة سابقة) — شغّل الريج فورًا، وإلا لما توصل
     if (window.gsap) { rigRobot(); } else { loadGsapAsync(function () { rigRobot(); }); }
   });
 }
