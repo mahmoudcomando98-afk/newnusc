@@ -39,6 +39,7 @@
   <link rel="stylesheet" href="/assets/css/home-notice.css?v=2" />
   <link rel="stylesheet" href="/assets/css/home-feed.css?v=2" />
   <link rel="stylesheet" href="/assets/css/home-profile-hero.css?v=10" />
+  <link rel="stylesheet" href="/assets/css/home-skeleton.css?v=2" />
   <link rel="stylesheet" href="/assets/css/live-online.css?v=1" />
   <link rel="stylesheet" href="/assets/css/features-polish.css?v=1" />
   <link rel="stylesheet" href="/assets/css/offline-wa.css?v=2" />
@@ -175,7 +176,15 @@
       </section>
       <section class="section home-section">
         <div class="section-header"><div><h2>المواد</h2></div><a href="/subjects.html" class="section-more">الكل</a></div>
-        <div id="subjects-list" class="home-subject-grid"></div>
+        <div id="subjects-list" class="home-subject-grid" aria-busy="true">
+          <span class="home-skeleton-status" role="status">جاري تحميل المواد…</span>
+          <div class="home-skeleton-card" aria-hidden="true"><div class="home-skeleton-card__top"><span class="home-skeleton-block home-skeleton-icon"></span><span class="home-skeleton-bar home-skeleton-bar--badge"></span></div><span class="home-skeleton-bar home-skeleton-title"></span><span class="home-skeleton-bar home-skeleton-title home-skeleton-title--short"></span><span class="home-skeleton-card__foot"><span class="home-skeleton-bar home-skeleton-open"></span><span class="home-skeleton-block home-skeleton-arrow"></span></span></div>
+          <div class="home-skeleton-card" aria-hidden="true"><div class="home-skeleton-card__top"><span class="home-skeleton-block home-skeleton-icon"></span><span class="home-skeleton-bar home-skeleton-bar--badge"></span></div><span class="home-skeleton-bar home-skeleton-title"></span><span class="home-skeleton-bar home-skeleton-title home-skeleton-title--short"></span><span class="home-skeleton-card__foot"><span class="home-skeleton-bar home-skeleton-open"></span><span class="home-skeleton-block home-skeleton-arrow"></span></span></div>
+          <div class="home-skeleton-card" aria-hidden="true"><div class="home-skeleton-card__top"><span class="home-skeleton-block home-skeleton-icon"></span><span class="home-skeleton-bar home-skeleton-bar--badge"></span></div><span class="home-skeleton-bar home-skeleton-title"></span><span class="home-skeleton-bar home-skeleton-title home-skeleton-title--short"></span><span class="home-skeleton-card__foot"><span class="home-skeleton-bar home-skeleton-open"></span><span class="home-skeleton-block home-skeleton-arrow"></span></span></div>
+          <div class="home-skeleton-card" aria-hidden="true"><div class="home-skeleton-card__top"><span class="home-skeleton-block home-skeleton-icon"></span><span class="home-skeleton-bar home-skeleton-bar--badge"></span></div><span class="home-skeleton-bar home-skeleton-title"></span><span class="home-skeleton-bar home-skeleton-title home-skeleton-title--short"></span><span class="home-skeleton-card__foot"><span class="home-skeleton-bar home-skeleton-open"></span><span class="home-skeleton-block home-skeleton-arrow"></span></span></div>
+          <div class="home-skeleton-card" aria-hidden="true"><div class="home-skeleton-card__top"><span class="home-skeleton-block home-skeleton-icon"></span><span class="home-skeleton-bar home-skeleton-bar--badge"></span></div><span class="home-skeleton-bar home-skeleton-title"></span><span class="home-skeleton-bar home-skeleton-title home-skeleton-title--short"></span><span class="home-skeleton-card__foot"><span class="home-skeleton-bar home-skeleton-open"></span><span class="home-skeleton-block home-skeleton-arrow"></span></span></div>
+          <div class="home-skeleton-card" aria-hidden="true"><div class="home-skeleton-card__top"><span class="home-skeleton-block home-skeleton-icon"></span><span class="home-skeleton-bar home-skeleton-bar--badge"></span></div><span class="home-skeleton-bar home-skeleton-title"></span><span class="home-skeleton-bar home-skeleton-title home-skeleton-title--short"></span><span class="home-skeleton-card__foot"><span class="home-skeleton-bar home-skeleton-open"></span><span class="home-skeleton-block home-skeleton-arrow"></span></span></div>
+        </div>
       </section>
       <section class="section home-section home-feed-section" aria-labelledby="home-lectures-title">
         <div class="section-header home-feed-header">
@@ -185,7 +194,12 @@
           </div>
           <a href="/subjects.html" class="section-more">كل المحاضرات</a>
         </div>
-        <div id="lectures-list" class="home-feed-panel" aria-live="polite"></div>
+        <div id="lectures-list" class="home-feed-panel" aria-live="polite" aria-busy="true">
+          <span class="home-skeleton-status" role="status">جاري تحميل المحاضرات…</span>
+          <div class="home-skeleton-row" aria-hidden="true"><span class="home-skeleton-row__rail"><span class="home-skeleton-block home-skeleton-circle"></span></span><span class="home-skeleton-row__main"><span class="home-skeleton-bar home-skeleton-row__title-bar"></span><span class="home-skeleton-row__meta"><span class="home-skeleton-bar"></span><span class="home-skeleton-bar"></span></span></span><span class="home-skeleton-row__end"><span class="home-skeleton-bar home-skeleton-row__badge"></span><span class="home-skeleton-bar home-skeleton-row__cta"></span></span></div>
+          <div class="home-skeleton-row" aria-hidden="true"><span class="home-skeleton-row__rail"><span class="home-skeleton-block home-skeleton-circle"></span></span><span class="home-skeleton-row__main"><span class="home-skeleton-bar home-skeleton-row__title-bar"></span><span class="home-skeleton-row__meta"><span class="home-skeleton-bar"></span><span class="home-skeleton-bar"></span></span></span><span class="home-skeleton-row__end"><span class="home-skeleton-bar home-skeleton-row__badge"></span><span class="home-skeleton-bar home-skeleton-row__cta"></span></span></div>
+          <div class="home-skeleton-row" aria-hidden="true"><span class="home-skeleton-row__rail"><span class="home-skeleton-block home-skeleton-circle"></span></span><span class="home-skeleton-row__main"><span class="home-skeleton-bar home-skeleton-row__title-bar"></span><span class="home-skeleton-row__meta"><span class="home-skeleton-bar"></span><span class="home-skeleton-bar"></span></span></span><span class="home-skeleton-row__end"><span class="home-skeleton-bar home-skeleton-row__badge"></span><span class="home-skeleton-bar home-skeleton-row__cta"></span></span></div>
+        </div>
       </section>
       <section class="section home-section home-feed-section" aria-labelledby="home-quizzes-title">
         <div class="section-header home-feed-header">
@@ -195,7 +209,12 @@
           </div>
           <a href="/quizzes.html" class="section-more">كل الكويزات</a>
         </div>
-        <div id="quizzes-list" class="home-feed-panel" aria-live="polite"></div>
+        <div id="quizzes-list" class="home-feed-panel" aria-live="polite" aria-busy="true">
+          <span class="home-skeleton-status" role="status">جاري تحميل الكويزات…</span>
+          <div class="home-skeleton-row" aria-hidden="true"><span class="home-skeleton-row__rail"><span class="home-skeleton-block home-skeleton-circle"></span></span><span class="home-skeleton-row__main"><span class="home-skeleton-bar home-skeleton-row__title-bar"></span><span class="home-skeleton-row__meta"><span class="home-skeleton-bar"></span><span class="home-skeleton-bar"></span></span></span><span class="home-skeleton-row__end"><span class="home-skeleton-bar home-skeleton-row__badge"></span><span class="home-skeleton-bar home-skeleton-row__cta"></span></span></div>
+          <div class="home-skeleton-row" aria-hidden="true"><span class="home-skeleton-row__rail"><span class="home-skeleton-block home-skeleton-circle"></span></span><span class="home-skeleton-row__main"><span class="home-skeleton-bar home-skeleton-row__title-bar"></span><span class="home-skeleton-row__meta"><span class="home-skeleton-bar"></span><span class="home-skeleton-bar"></span></span></span><span class="home-skeleton-row__end"><span class="home-skeleton-bar home-skeleton-row__badge"></span><span class="home-skeleton-bar home-skeleton-row__cta"></span></span></div>
+          <div class="home-skeleton-row" aria-hidden="true"><span class="home-skeleton-row__rail"><span class="home-skeleton-block home-skeleton-circle"></span></span><span class="home-skeleton-row__main"><span class="home-skeleton-bar home-skeleton-row__title-bar"></span><span class="home-skeleton-row__meta"><span class="home-skeleton-bar"></span><span class="home-skeleton-bar"></span></span></span><span class="home-skeleton-row__end"><span class="home-skeleton-bar home-skeleton-row__badge"></span><span class="home-skeleton-bar home-skeleton-row__cta"></span></span></div>
+        </div>
       </section>
       <section class="section home-section home-feed-section" aria-labelledby="home-materials-title">
         <div class="section-header home-feed-header">
@@ -205,7 +224,12 @@
           </div>
           <a href="/updates.html" class="section-more">كل التحديثات</a>
         </div>
-        <div id="materials-list" class="home-feed-panel" aria-live="polite"></div>
+        <div id="materials-list" class="home-feed-panel" aria-live="polite" aria-busy="true">
+          <span class="home-skeleton-status" role="status">جاري تحميل الملفات…</span>
+          <div class="home-skeleton-row" aria-hidden="true"><span class="home-skeleton-row__rail"><span class="home-skeleton-block home-skeleton-circle"></span></span><span class="home-skeleton-row__main"><span class="home-skeleton-bar home-skeleton-row__title-bar"></span><span class="home-skeleton-row__meta"><span class="home-skeleton-bar"></span><span class="home-skeleton-bar"></span></span></span><span class="home-skeleton-row__end"><span class="home-skeleton-bar home-skeleton-row__badge"></span><span class="home-skeleton-bar home-skeleton-row__cta"></span></span></div>
+          <div class="home-skeleton-row" aria-hidden="true"><span class="home-skeleton-row__rail"><span class="home-skeleton-block home-skeleton-circle"></span></span><span class="home-skeleton-row__main"><span class="home-skeleton-bar home-skeleton-row__title-bar"></span><span class="home-skeleton-row__meta"><span class="home-skeleton-bar"></span><span class="home-skeleton-bar"></span></span></span><span class="home-skeleton-row__end"><span class="home-skeleton-bar home-skeleton-row__badge"></span><span class="home-skeleton-bar home-skeleton-row__cta"></span></span></div>
+          <div class="home-skeleton-row" aria-hidden="true"><span class="home-skeleton-row__rail"><span class="home-skeleton-block home-skeleton-circle"></span></span><span class="home-skeleton-row__main"><span class="home-skeleton-bar home-skeleton-row__title-bar"></span><span class="home-skeleton-row__meta"><span class="home-skeleton-bar"></span><span class="home-skeleton-bar"></span></span></span><span class="home-skeleton-row__end"><span class="home-skeleton-bar home-skeleton-row__badge"></span><span class="home-skeleton-bar home-skeleton-row__cta"></span></span></div>
+        </div>
       </section>
       <footer class="site-footer" role="contentinfo">
         <strong class="footer-brand">COMANDO</strong>
@@ -226,7 +250,7 @@
   <script type="module" src="/assets/js/native-app.js?v=2"></script>
   <script type="module" src="/assets/js/app-update.js?v=1"></script>
   <script type="module" src="/assets/js/push-enable-boot.js?v=1"></script>
-  <script type="module" src="/assets/js/home.js?v=home-feed-rows-3"></script>
+  <script type="module" src="/assets/js/home.js?v=home-feed-rows-4"></script>
   <script type="module" src="/assets/js/home-features.js?v=1"></script>
   <script type="module">
     import { onConnectivityChange } from '/assets/js/utils.js?v=fast-3';

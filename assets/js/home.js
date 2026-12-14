@@ -368,9 +368,38 @@ async function fetchAssignmentsWithDue() {
   return fetchAssignmentsDue(30);
 }
 
+function setHomeBusy(el, busy) {
+  if (el) el.setAttribute('aria-busy', String(Boolean(busy)));
+}
+
+function skeletonFeedRowsHtml(count = 3) {
+  const row =
+    '<div class="home-skeleton-row" aria-hidden="true"><span class="home-skeleton-row__rail"><span class="home-skeleton-block home-skeleton-circle"></span></span><span class="home-skeleton-row__main"><span class="home-skeleton-bar home-skeleton-row__title-bar"></span><span class="home-skeleton-row__meta"><span class="home-skeleton-bar"></span><span class="home-skeleton-bar"></span></span></span><span class="home-skeleton-row__end"><span class="home-skeleton-bar home-skeleton-row__badge"></span><span class="home-skeleton-bar home-skeleton-row__cta"></span></span></div>';
+  return row.repeat(Math.max(1, count));
+}
+
+function skeletonDueHtml() {
+  const item =
+    '<div class="home-skeleton-due-row" aria-hidden="true"><span><span class="home-skeleton-bar" style="width:170px;max-width:44vw"></span><span class="home-skeleton-bar" style="width:110px;max-width:32vw;margin-top:7px"></span></span><span class="home-skeleton-bar" style="width:92px"></span></div>';
+  return (
+    '<div class="due-reminders-card home-skeleton-due" aria-hidden="true"><span class="home-skeleton-bar home-skeleton-bar--heading"></span>' +
+    item.repeat(3) +
+    '</div>'
+  );
+}
+
+function skeletonLiveHtml() {
+  const item =
+    '<div class="home-skeleton-live-row" aria-hidden="true"><span class="home-skeleton-block home-skeleton-circle"></span><span style="flex:1;min-width:0"><span class="home-skeleton-bar" style="width:min(220px,60%)"></span><span class="home-skeleton-bar" style="width:min(150px,42%);margin-top:7px"></span></span><span class="home-skeleton-bar" style="width:76px"></span></div>';
+  return '<div class="list-group home-skeleton-live" aria-hidden="true">' + item.repeat(2) + '</div>';
+}
+
 async function loadDueReminders() {
   const el = document.getElementById('due-reminders');
   if (!el) return;
+  el.classList.remove('hidden');
+  setHomeBusy(el, true);
+  el.innerHTML = skeletonDueHtml();
   try {
     cacheRemove('home:due_assignments');
     const pack = await cachedStaleWhileRevalidate(
@@ -399,8 +428,10 @@ async function loadDueReminders() {
     if (!items.length) {
       el.classList.add('hidden');
       el.innerHTML = '';
+      setHomeBusy(el, false);
       return;
     }
+    setHomeBusy(el, false);
     el.classList.remove('hidden');
     el.innerHTML =
       '<div class="due-reminders-card"><h2>تذكير بمواعيد التسليم</h2><ul class="due-reminders-list">' +
@@ -432,12 +463,15 @@ async function loadDueReminders() {
   } catch (error) {
     console.warn('[NUSC] loadDueReminders:', error);
     el.classList.add('hidden');
+    el.innerHTML = '';
+    setHomeBusy(el, false);
   }
 }
 
 function renderSubjects(rows) {
   const el = document.getElementById('subjects-list');
   if (!el) return;
+  setHomeBusy(el, false);
   const list = (rows || []).slice(0, 6);
   if (!list.length) {
     showEmpty(el, 'لا توجد مواد حالياً.');
@@ -479,6 +513,7 @@ async function loadSubjects() {
     renderSubjects(data);
   } catch (error) {
     console.error('[NUSC] loadSubjects:', error);
+    setHomeBusy(el, false);
     showError(el, 'تعذر تحميل المواد.');
   }
 }
@@ -521,6 +556,7 @@ function friendlyFileType(material) {
 function renderLectures(feed) {
   const el = document.getElementById('lectures-list');
   if (!el) return;
+  setHomeBusy(el, false);
   const list = (feed || []).slice(0, 3);
   if (!list.length) {
     showEmpty(el, 'لا توجد محاضرات حديثة.');
@@ -584,6 +620,7 @@ async function loadLectures() {
     renderLectures(data);
   } catch (error) {
     console.error('[NUSC] loadLectures:', error);
+    setHomeBusy(el, false);
     showError(el, 'تعذر تحميل المحاضرات.');
   }
 }
@@ -591,6 +628,7 @@ async function loadLectures() {
 function renderQuizzes(rows, subjectNames) {
   const el = document.getElementById('quizzes-list');
   if (!el) return;
+  setHomeBusy(el, false);
   const ranked = (rows || [])
     .map((q) => ({ q, st: computeQuizStatus(q) }))
     .sort((a, b) => {
@@ -659,6 +697,7 @@ async function loadQuizzes() {
     renderQuizzes(data.rows, data.names);
   } catch (error) {
     console.error('[NUSC] loadQuizzes:', error);
+    setHomeBusy(el, false);
     showError(el, 'تعذر تحميل الكويزات.');
   }
 }
@@ -702,6 +741,7 @@ async function loadImportantNotice() {
 function renderMaterials(rows, subjectNames) {
   const el = document.getElementById('materials-list');
   if (!el) return;
+  setHomeBusy(el, false);
   const list = (rows || []).slice(0, 3);
   if (!list.length) {
     showEmpty(el, 'لا توجد ملفات مضافة بعد');
@@ -757,6 +797,7 @@ async function loadMaterials() {
     renderMaterials(data.rows, data.names);
   } catch (error) {
     console.error('[NUSC] loadMaterials:', error);
+    setHomeBusy(el, false);
     showError(el, 'تعذر تحميل الملفات. حاول مرة أخرى.');
   }
 }
@@ -786,6 +827,9 @@ function isSectionLiveNow(row, now) {
 async function loadLiveOnlineSections() {
   const el = document.getElementById('live-online-sections');
   if (!el) return;
+  el.classList.remove('hidden');
+  setHomeBusy(el, true);
+  el.innerHTML = skeletonLiveHtml();
   try {
     const data = await cachedStaleWhileRevalidate(
       'home:online_sections',
@@ -804,8 +848,10 @@ async function loadLiveOnlineSections() {
     if (!live.length) {
       el.classList.add('hidden');
       el.innerHTML = '';
+      setHomeBusy(el, false);
       return;
     }
+    setHomeBusy(el, false);
     el.classList.remove('hidden');
     el.innerHTML =
       '<div class="list-group">' +
@@ -832,6 +878,8 @@ async function loadLiveOnlineSections() {
   } catch (error) {
     console.warn('[NUSC] loadLiveOnlineSections:', error);
     el.classList.add('hidden');
+    el.innerHTML = '';
+    setHomeBusy(el, false);
   }
 }
 
