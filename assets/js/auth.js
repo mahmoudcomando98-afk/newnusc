@@ -164,6 +164,7 @@ export async function lookupStudentCode(query) {
     throw new Error(getErrorMessage(error, 'تعذر البحث الآن. حاول مرة أخرى.'));
   }
   if (data?.error) throw new Error(data.error);
+  // results: { full_name, code_hint } — الكود مقنّع عمدًا (أمان)
   return Array.isArray(data?.results) ? data.results : [];
 }
 
