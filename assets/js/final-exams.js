@@ -185,6 +185,10 @@ async function init() {
   if (!result) return;
   setActiveNav('schedule');
   initIcons();
+  // إشعار محلي لما امتحان الفاينل يقرب (24س / 12س / 3س)
+  import('./due-reminders.js')
+    .then((m) => m.runFinalExamRemindersOnce())
+    .catch(() => {});
   await loadFinalExams();
 }
 
