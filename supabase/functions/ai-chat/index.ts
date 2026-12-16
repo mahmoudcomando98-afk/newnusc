@@ -7,11 +7,36 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
-const cors = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS'
-};
+
+const ALLOWED_ORIGINS = [
+  'https://comando-files.vercel.app',
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+  'http://localhost:4173',
+  'http://127.0.0.1:4173'
+];
+
+function resolveCorsOrigin(req: Request): string {
+  const origin = req.headers.get('Origin') || '';
+  if (!origin) return '*';
+  try {
+    const host = new URL(origin).hostname;
+    if (ALLOWED_ORIGINS.includes(origin) || host.endsWith('.vercel.app')) return origin;
+  } catch {
+    /* ignore */
+  }
+  return ALLOWED_ORIGINS[0];
+}
+
+function corsHeaders(req?: Request): Record<string, string> {
+  return {
+    'Access-Control-Allow-Origin': req ? resolveCorsOrigin(req) : '*',
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Vary': 'Origin'
+  };
+}
+
 
 const GROQ_MODEL = 'qwen/qwen3.8-27b';
 const MAX_TOKENS = 1100;
@@ -21,7 +46,7 @@ const MAX_HISTORY = 12;
 function json(body: Record<string, unknown>, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...cors, 'Content-Type': 'application/json' }
+    headers: { ...corsHeaders(), 'Content-Type': 'application/json' }
   });
 }
 
@@ -219,7 +244,7 @@ function short(value: unknown, limit: number): string {
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: cors });
+    return new Response('ok', { headers: corsHeaders(req) });
   }
 
   try {
