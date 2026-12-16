@@ -36,7 +36,7 @@ CREATE POLICY "Admins read push subscriptions"
     EXISTS (
       SELECT 1 FROM public.profiles p
       WHERE p.id = auth.uid()
-        AND p.role IN ('admin', 'moderator')
+        AND p.role IN ('admin', 'super_admin', 'owner', 'moderator')
         AND COALESCE(p.is_active, true) = true
     )
   );
