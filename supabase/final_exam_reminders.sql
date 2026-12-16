@@ -1,111 +1,68 @@
--- تذكيرات امتحانات الفاينل على السيرفر (اختياري — يحتاج pg_cron)
--- يعمل جنب التذكير المحلي في assets/js/due-reminders.js
--- نفّذ مرة في Supabase SQL Editor بعد final_exams.sql
+-- =============================================================================
+-- تذكيرات فاينل على التليفون (Web Push) — شغّال والتطبيق مقفول
+-- نفّذ مرة في Supabase → SQL Editor بعد final_exams.sql
+-- =============================================================================
 
+-- 1) أعمدة منع التكرار
 ALTER TABLE public.final_exams
   ADD COLUMN IF NOT EXISTS reminder_sent_24h BOOLEAN NOT NULL DEFAULT false,
   ADD COLUMN IF NOT EXISTS reminder_sent_12h BOOLEAN NOT NULL DEFAULT false,
   ADD COLUMN IF NOT EXISTS reminder_sent_3h BOOLEAN NOT NULL DEFAULT false;
 
-CREATE OR REPLACE FUNCTION public.due_final_exam_reminders()
-RETURNS void
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = public, pg_temp
-AS $$
-DECLARE
-  r RECORD;
-  exam_ts TIMESTAMPTZ;
-BEGIN
-  -- 24 ساعة
-  FOR r IN
-    SELECT f.id, f.title, f.subject_id, f.exam_date, f.start_time, f.location, s.name AS subject_name
-    FROM public.final_exams f
-    LEFT JOIN public.subjects s ON s.id = f.subject_id
-    WHERE COALESCE(f.is_published, true) = true
-      AND COALESCE(f.reminder_sent_24h, false) = false
-      AND f.exam_date IS NOT NULL
-  LOOP
-    exam_ts := (r.exam_date::timestamp + COALESCE(r.start_time, time '09:00')) AT TIME ZONE 'Africa/Cairo';
-    IF exam_ts BETWEEN now() AND now() + interval '26 hours'
-       AND exam_ts > now() + interval '20 hours' THEN
-      INSERT INTO public.notifications (user_id, title, body, type, link, is_global)
-      VALUES (
-        NULL,
-        'تذكير فاينل',
-        'امتحان «' || COALESCE(r.title, r.subject_name, 'فاينل') || '» قرب (حوالي يوم). راجع جدول الفاينل.',
-        'warning',
-        '/final-exams.html',
-        true
-      );
-      UPDATE public.final_exams SET reminder_sent_24h = true WHERE id = r.id;
-    END IF;
-  END LOOP;
+-- 2) مفتاح cron (غيّر القيمة بعد التنفيذ لو حابب)
+CREATE TABLE IF NOT EXISTS public.ai_cron_config (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
 
-  -- 12 ساعة (يوم الامتحان)
-  FOR r IN
-    SELECT f.id, f.title, f.subject_id, f.exam_date, f.start_time, f.location, s.name AS subject_name
-    FROM public.final_exams f
-    LEFT JOIN public.subjects s ON s.id = f.subject_id
-    WHERE COALESCE(f.is_published, true) = true
-      AND COALESCE(f.reminder_sent_12h, false) = false
-      AND f.exam_date IS NOT NULL
-  LOOP
-    exam_ts := (r.exam_date::timestamp + COALESCE(r.start_time, time '09:00')) AT TIME ZONE 'Africa/Cairo';
-    IF exam_ts BETWEEN now() AND now() + interval '13.5 hours'
-       AND exam_ts > now() + interval '10 hours' THEN
-      INSERT INTO public.notifications (user_id, title, body, type, link, is_global)
-      VALUES (
-        NULL,
-        'فاينل النهاردة',
-        'امتحان «' || COALESCE(r.title, r.subject_name, 'فاينل') || '» النهاردة. بالتوفيق!',
-        'warning',
-        '/final-exams.html',
-        true
-      );
-      UPDATE public.final_exams SET reminder_sent_12h = true WHERE id = r.id;
-    END IF;
-  END LOOP;
+INSERT INTO public.ai_cron_config (key, value)
+VALUES ('final_exam_cron_key', 'comando-final-exam-cron-change-me')
+ON CONFLICT (key) DO NOTHING;
 
-  -- 3 ساعات
-  FOR r IN
-    SELECT f.id, f.title, f.subject_id, f.exam_date, f.start_time, f.location, s.name AS subject_name
-    FROM public.final_exams f
-    LEFT JOIN public.subjects s ON s.id = f.subject_id
-    WHERE COALESCE(f.is_published, true) = true
-      AND COALESCE(f.reminder_sent_3h, false) = false
-      AND f.exam_date IS NOT NULL
-  LOOP
-    exam_ts := (r.exam_date::timestamp + COALESCE(r.start_time, time '09:00')) AT TIME ZONE 'Africa/Cairo';
-    IF exam_ts BETWEEN now() AND now() + interval '3.75 hours' THEN
-      INSERT INTO public.notifications (user_id, title, body, type, link, is_global)
-      VALUES (
-        NULL,
-        'امتحان قرب!',
-        'باقي حوالي 3 ساعات على «' || COALESCE(r.title, r.subject_name, 'فاينل') || '»' ||
-          CASE WHEN r.location IS NOT NULL AND r.location <> '' THEN ' — ' || r.location ELSE '' END,
-        'warning',
-        '/final-exams.html',
-        true
-      );
-      UPDATE public.final_exams SET reminder_sent_3h = true WHERE id = r.id;
-    END IF;
-  END LOOP;
-END;
-$$;
+-- لو عندك reminder_cron_key بالفعل، الدالة بتقلبه برضه
 
-REVOKE ALL ON FUNCTION public.due_final_exam_reminders() FROM PUBLIC, anon, authenticated;
+-- 3) تأكد إشعارات الهاتف مش متوقفة
+INSERT INTO public.platform_settings (key, value)
+VALUES ('phone_notifications_enabled', 'true')
+ON CONFLICT (key) DO NOTHING;
 
+-- 4) جدولة استدعاء Edge Function كل 15 دقيقة
+-- يتطلب: Database → Extensions → pg_cron + pg_net (أو http)
+CREATE EXTENSION IF NOT EXISTS pg_cron WITH SCHEMA pg_catalog;
+CREATE EXTENSION IF NOT EXISTS pg_net WITH SCHEMA extensions;
+
+-- احذف جدولة قديمة
 DO $$
 BEGIN
-  PERFORM cron.unschedule('due-final-exam-reminders') FROM cron.job WHERE jobname = 'due-final-exam-reminders';
+  PERFORM cron.unschedule(jobid)
+  FROM cron.job
+  WHERE jobname IN ('final-exam-push', 'due-final-exam-reminders');
 EXCEPTION WHEN OTHERS THEN
   NULL;
 END $$;
 
--- كل ساعة (لو امتداد pg_cron مفعّل)
+-- مهم: بدّل PROJECT_REF و المفتاح بنفس قيمة final_exam_cron_key فوق
+-- PROJECT_REF للمنصة: bmqqacvgtevogcuqfryq
 SELECT cron.schedule(
-  'due-final-exam-reminders',
-  '15 * * * *',
-  $$SELECT public.due_final_exam_reminders()$$
+  'final-exam-push',
+  '*/15 * * * *',
+  $$
+  SELECT net.http_post(
+    url := 'https://bmqqacvgtevogcuqfryq.supabase.co/functions/v1/final-exam-push',
+    headers := jsonb_build_object(
+      'Content-Type', 'application/json',
+      'X-CRON-KEY', (SELECT value FROM public.ai_cron_config WHERE key = 'final_exam_cron_key' LIMIT 1)
+    ),
+    body := '{}'::jsonb,
+    timeout_milliseconds := 30000
+  );
+  $$
 );
+
+-- تحقق:
+-- SELECT * FROM cron.job WHERE jobname = 'final-exam-push';
+-- اختبار يدوي من Terminal:
+-- curl -X POST 'https://bmqqacvgtevogcuqfryq.supabase.co/functions/v1/final-exam-push' \
+--   -H 'Content-Type: application/json' \
+--   -H 'X-CRON-KEY: comando-final-exam-cron-change-me'
