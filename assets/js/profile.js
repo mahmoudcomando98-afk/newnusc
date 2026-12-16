@@ -130,7 +130,8 @@ async function init() {
   renderProfile();
   setupForms();
 
-  if (profile.role === 'admin' || profile.role === 'moderator') {
+  const role = String(profile.role || '').toLowerCase();
+  if (['admin', 'super_admin', 'owner', 'moderator'].includes(role)) {
     document.getElementById('admin-link')?.classList.remove('hidden');
   }
 
