@@ -287,6 +287,10 @@ function bindUi() {
       try {
         const payload = { code, full_name: fullName, role };
         if (gender) payload.gender = gender;
+        const maxRaw = Number($('max_devices')?.value);
+        if (Number.isFinite(maxRaw) && maxRaw >= 1) {
+          payload.max_devices = Math.min(Math.floor(maxRaw), 2000000);
+        }
         const { error } = await supabase.from('student_codes').insert(payload);
         if (error) {
           const msg = String(error.message || '');
