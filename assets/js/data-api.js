@@ -186,6 +186,23 @@ export async function fetchLectureFeed(limit = 20) {
   return merged.slice(0, limit);
 }
 
+export async function fetchFinalExams(limit = 40) {
+  const rows = await selectSafe(
+    'final_exams',
+    'id, title, subject_id, exam_date, start_time, end_time, location, instructor, notes, is_published, sort_order, created_at',
+    { order: 'exam_date', ascending: true, limit: Math.max(limit, 60) }
+  );
+  const visible = (rows || []).filter(isVisibleRow);
+  const filtered = await filterByVisibleSubjects(visible);
+  return filtered.sort((a, b) => {
+    const dateDiff =
+      String(a.exam_date || '').localeCompare(String(b.exam_date || '')) ||
+      String(a.start_time || '').localeCompare(String(b.start_time || '')) ||
+      Number(a.sort_order || 0) - Number(b.sort_order || 0);
+    return dateDiff;
+  });
+}
+
 export async function fetchSubjectNames(ids) {
   const list = [...new Set((ids || []).filter(Boolean))];
   if (!list.length) return {};

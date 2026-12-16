@@ -1,0 +1,349 @@
+/* Final exam schedule on the home page — grouped by date inside one panel. */
+.final-day-block + .final-day-block {
+  border-top: 1px solid color-mix(in srgb, var(--border) 82%, transparent);
+}
+
+.final-day-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px 4px;
+}
+
+.final-day-date {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+  color: var(--text);
+  font-size: 0.92rem;
+  font-weight: 800;
+  line-height: 1.4;
+}
+
+.final-day-date strong {
+  color: var(--primary-dark);
+  font-size: 1.12rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.final-day-count,
+.final-day-relative {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-soft);
+  color: var(--text-muted);
+  font-size: 0.68rem;
+  font-weight: 800;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.final-day-relative {
+  border-color: color-mix(in srgb, var(--primary) 30%, var(--border));
+  background: color-mix(in srgb, var(--primary-light) 72%, var(--surface));
+  color: var(--primary-dark);
+}
+
+.final-exam-row {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 74px;
+  padding: 12px 16px;
+}
+
+.final-exam-row + .final-exam-row {
+  border-top: 1px solid color-mix(in srgb, var(--border) 72%, transparent);
+  margin-inline: 16px;
+  padding-inline: 0;
+  width: calc(100% - 32px);
+}
+
+.final-exam-time {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 8px 6px;
+  border: 1px solid color-mix(in srgb, var(--primary) 24%, var(--border));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--primary-light) 62%, var(--surface));
+  color: var(--primary-dark);
+  text-align: center;
+}
+
+.final-exam-time strong {
+  font-size: 0.86rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.final-exam-time small {
+  color: var(--text-muted);
+  font-size: 0.68rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.final-exam-main {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.final-exam-title {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--text);
+  font-size: 0.97rem;
+  font-weight: 800;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.final-exam-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 14px;
+}
+
+.final-exam-notes {
+  color: var(--text-muted);
+  font-size: 0.76rem;
+  font-weight: 600;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.final-exam-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border: 1px solid color-mix(in srgb, var(--primary) 30%, var(--border));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--primary-light) 74%, var(--surface));
+  color: var(--primary-dark);
+  font-size: 0.7rem;
+  font-weight: 800;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+/* Standalone final-exams page */
+.final-exams-page .page-content {
+  max-width: 1040px;
+  padding-top: 18px;
+}
+
+.final-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 18px 20px;
+  margin-bottom: 14px;
+  border: 1px solid color-mix(in srgb, var(--primary) 24%, var(--border));
+  border-radius: 18px;
+  background: linear-gradient(150deg, color-mix(in srgb, var(--primary-light) 72%, var(--surface)), var(--surface) 68%);
+  box-shadow: var(--shadow-md);
+}
+
+.final-hero h1 {
+  margin: 0;
+  color: var(--text);
+  font-size: 1.35rem;
+  font-weight: 900;
+  line-height: 1.35;
+}
+
+.final-hero p {
+  margin: 4px 0 0;
+  color: var(--text-muted);
+  font-size: 0.86rem;
+  line-height: 1.65;
+}
+
+.final-hero .final-hero-icon {
+  flex: none;
+  width: 60px;
+  height: 60px;
+  display: grid;
+  place-items: center;
+  border-radius: 16px;
+  background: linear-gradient(150deg, var(--primary), var(--primary-dark));
+  color: #fff;
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--primary) 32%, transparent);
+}
+
+.final-hero .final-hero-icon svg {
+  width: 30px;
+  height: 30px;
+}
+
+.final-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.final-stat {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  text-align: center;
+}
+
+.final-stat strong {
+  display: block;
+  color: var(--primary-dark);
+  font-size: 1.3rem;
+  font-weight: 900;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+
+.final-stat span {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-muted);
+  font-size: 0.74rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.final-stat--next strong {
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.final-page-panel {
+  overflow: hidden;
+  border: 1px solid var(--border) !important;
+  border-radius: 18px !important;
+  background: var(--surface) !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 10px 28px rgba(15, 23, 42, .05) !important;
+}
+
+.final-page-panel .final-day-block + .final-day-block {
+  border-top: 1px solid color-mix(in srgb, var(--border) 82%, transparent);
+}
+
+.final-exam-meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  color: var(--text-muted);
+  font-size: 0.76rem;
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.final-exam-meta-item > [data-icon] {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  color: var(--primary-dark);
+}
+
+.final-exam-meta-item svg {
+  width: 14px;
+  height: 14px;
+  display: block;
+}
+
+.final-exam-meta-item > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.final-page-empty {
+  margin: 12px;
+}
+
+@media (max-width: 640px) {
+  .final-hero {
+    padding: 15px;
+  }
+
+  .final-hero h1 {
+    font-size: 1.18rem;
+  }
+
+  .final-hero .final-hero-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+  }
+
+  .final-hero .final-hero-icon svg {
+    width: 26px;
+    height: 26px;
+  }
+
+  .final-summary {
+    gap: 8px;
+  }
+
+  .final-stat {
+    padding: 10px 8px;
+  }
+
+  .final-stat strong {
+    font-size: 1.08rem;
+  }
+
+  .final-stat--next strong {
+    font-size: 0.8rem;
+  }
+
+  .final-day-head {
+    padding: 11px 12px 2px;
+  }
+
+  .final-exam-row {
+    grid-template-columns: 74px minmax(0, 1fr);
+    gap: 10px;
+    min-height: 0;
+    padding: 11px 12px;
+  }
+
+  .final-exam-row + .final-exam-row {
+    margin-inline: 12px;
+    width: calc(100% - 24px);
+    padding-inline: 0;
+  }
+
+  .final-exam-time {
+    padding: 7px 4px;
+  }
+
+  .final-exam-time strong {
+    font-size: 0.8rem;
+  }
+
+  .final-exam-title {
+    font-size: 0.92rem;
+  }
+
+  .final-exam-badge {
+    grid-column: 2;
+    justify-self: start;
+  }
+}

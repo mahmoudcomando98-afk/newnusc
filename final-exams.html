@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#faf9f7" />
+  <meta name="description" content="جدول امتحانات الفاينل مرتبًا بالتاريخ على منصة COMANDO." />
+  <title>جدول الفاينل | COMANDO</title>
+  <link rel="icon" href="/nusc.png.jpeg" type="image/jpeg" />
+  <link rel="stylesheet" href="/assets/css/main.css?v=comando-2" />
+  <link rel="stylesheet" href="/assets/css/neutral-theme.css?v=final-exams-1" />
+  <link rel="stylesheet" href="/assets/css/home-skeleton.css?v=2" />
+  <link rel="stylesheet" href="/assets/css/final-exams.css?v=2" />
+</head>
+<body class="final-exams-page">
+  <header class="app-header">
+    <div class="container">
+      <a href="/home.html" class="logo">
+        <span data-icon="chevronLeft" style="display:flex;width:24px;height:24px"></span>
+        <span>جدول الفاينل</span>
+      </a>
+    </div>
+  </header>
+
+  <main class="page">
+    <div class="container page-content">
+      <section class="final-hero" aria-labelledby="final-exams-title">
+        <div>
+          <h1 id="final-exams-title">جدول الفاينل</h1>
+          <p>مواعيد امتحانات نهاية الترم مرتبة بالتاريخ والوقت والقاعة.</p>
+        </div>
+        <div class="final-hero-icon" aria-hidden="true">
+          <span data-icon="gradCap"></span>
+        </div>
+      </section>
+
+      <section class="final-summary" aria-label="ملخص جدول الفاينل">
+        <div class="final-stat">
+          <strong id="final-total">—</strong>
+          <span>إجمالي الامتحانات</span>
+        </div>
+        <div class="final-stat">
+          <strong id="final-upcoming">—</strong>
+          <span>امتحانات قادمة</span>
+        </div>
+        <div class="final-stat final-stat--next">
+          <strong id="final-next">—</strong>
+          <span>أقرب امتحان قادم</span>
+        </div>
+      </section>
+
+      <div id="final-exams-content" class="final-page-panel" aria-live="polite" aria-busy="true">
+        <span class="home-skeleton-status" role="status">جاري تحميل جدول الفاينل…</span>
+        <div class="home-skeleton-row" aria-hidden="true"><span class="home-skeleton-row__rail"><span class="home-skeleton-block home-skeleton-circle"></span></span><span class="home-skeleton-row__main"><span class="home-skeleton-bar home-skeleton-row__title-bar"></span><span class="home-skeleton-row__meta"><span class="home-skeleton-bar"></span><span class="home-skeleton-bar"></span></span></span><span class="home-skeleton-row__end"><span class="home-skeleton-bar home-skeleton-row__badge"></span><span class="home-skeleton-bar home-skeleton-row__cta"></span></span></div>
+        <div class="home-skeleton-row" aria-hidden="true"><span class="home-skeleton-row__rail"><span class="home-skeleton-block home-skeleton-circle"></span></span><span class="home-skeleton-row__main"><span class="home-skeleton-bar home-skeleton-row__title-bar"></span><span class="home-skeleton-row__meta"><span class="home-skeleton-bar"></span><span class="home-skeleton-bar"></span></span></span><span class="home-skeleton-row__end"><span class="home-skeleton-bar home-skeleton-row__badge"></span><span class="home-skeleton-bar home-skeleton-row__cta"></span></span></div>
+        <div class="home-skeleton-row" aria-hidden="true"><span class="home-skeleton-row__rail"><span class="home-skeleton-block home-skeleton-circle"></span></span><span class="home-skeleton-row__main"><span class="home-skeleton-bar home-skeleton-row__title-bar"></span><span class="home-skeleton-row__meta"><span class="home-skeleton-bar"></span><span class="home-skeleton-bar"></span></span></span><span class="home-skeleton-row__end"><span class="home-skeleton-bar home-skeleton-row__badge"></span><span class="home-skeleton-bar home-skeleton-row__cta"></span></span></div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer" role="contentinfo">
+    <strong class="footer-brand">COMANDO</strong>
+    <div class="footer-credit">
+      <span class="footer-credit-label">تم التطوير بواسطة</span>
+      <strong class="footer-credit-name">Mahmoud Oshiba</strong>
+    </div>
+  </footer>
+
+  <nav class="bottom-nav">
+    <a href="/home.html" data-nav="home"><span data-icon="home"></span>الرئيسية</a>
+    <a href="/subjects.html" data-nav="subjects"><span data-icon="book"></span>المواد</a>
+    <a href="/quizzes.html" data-nav="quizzes"><span data-icon="clipboard"></span>الكويزات</a>
+    <a href="/schedule.html" data-nav="schedule" class="active"><span data-icon="calendar"></span>الجدول</a>
+    <a href="/profile.html" data-nav="profile"><span data-icon="user"></span>حسابي</a>
+  </nav>
+
+  <script type="module" src="/assets/js/final-exams.js?v=1"></script>
+</body>
+</html>

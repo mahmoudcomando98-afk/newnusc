@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <style>html.admin-auth-pending body{visibility:hidden!important}</style>
+  <script>document.documentElement.classList.add('admin-auth-pending')</script>
+  <title>جدول الفاينل | COMANDO</title>
+  <link rel="stylesheet" href="/assets/css/main.css?v=final-exams-1" />
+  <link rel="stylesheet" href="/assets/css/neutral-theme.css?v=final-exams-1" />
+  <style>
+    .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    @media (max-width:640px){.grid-2{grid-template-columns:1fr}}
+    .exam-day-title{margin:1rem 0 .45rem;padding:0 .2rem;font-size:.86rem;color:var(--text-muted);font-weight:800;display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+    .exam-day-count,.exam-day-relative{display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;border:1px solid var(--border);background:var(--surface-soft);font-size:.68rem;font-weight:800;line-height:1.4;white-space:nowrap}
+    .exam-day-relative{border-color:color-mix(in srgb,var(--primary) 30%,var(--border));background:var(--primary-light);color:var(--primary-dark)}
+    .exam-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-bottom:10px;display:flex;gap:12px;align-items:flex-start;justify-content:space-between}
+    .exam-card-main{min-width:0;flex:1}
+    .exam-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+    .exam-card h4{margin:0;font-size:.98rem;line-height:1.45;overflow-wrap:anywhere}
+    .badge-published{background:#e5f9ed!important;color:#1f7a52!important;border:1px solid #bfe8cd!important}
+    .badge-draft{background:var(--surface-soft)!important;color:var(--text-muted)!important;border:1px solid var(--border)!important}
+    .exam-card-meta{display:flex;flex-wrap:wrap;gap:5px 12px;margin-top:5px;color:var(--text-muted);font-size:.8rem;line-height:1.55}
+    .exam-card-notes{display:block;margin-top:4px;color:var(--text-muted);font-size:.78rem;line-height:1.55}
+    .exam-card-actions{display:flex;gap:6px;flex-wrap:wrap;flex:0 0 auto}
+    @media (max-width:640px){.exam-card{flex-direction:column}.exam-card-actions{width:100%}.exam-card-actions .btn{flex:1}}
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="container">
+      <a href="/admin/index.html" class="logo">
+        <span data-icon="chevronLeft" style="display:flex;width:24px;height:24px"></span>
+        <span>جدول الفاينل</span>
+      </a>
+      <button type="button" class="btn btn-sm btn-primary" id="add-btn">+ امتحان</button>
+    </div>
+  </header>
+
+  <main class="page" style="padding-bottom:24px">
+    <div class="container page-content">
+      <div class="card mb-3" style="padding:14px 16px">
+        <h1 style="margin:0 0 5px;font-size:1.15rem">جدول امتحانات الفاينل</h1>
+        <p class="text-sm text-muted" style="margin:0">ضيف كل امتحان بتاريخه ووقته وقاعته، وهيظهر للطلاب في قسم «جدول الفاينل» بالصفحة الرئيسية مرتبًا بالتاريخ.</p>
+      </div>
+
+      <div id="form-panel" class="card mb-3 hidden" style="padding:16px">
+        <form id="exam-form" novalidate>
+          <div class="form-group">
+            <label class="form-label" for="subject_id">المادة</label>
+            <select id="subject_id" class="form-select">
+              <option value="">— بدون مادة مرتبطة —</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="title">عنوان الامتحان *</label>
+            <input type="text" id="title" class="form-input" required placeholder="مثال: امتحان الرياضيات 1 — فاينل" />
+          </div>
+
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label" for="exam_date">التاريخ *</label>
+              <input type="date" id="exam_date" class="form-input" required dir="ltr" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="sort_order">الترتيب داخل اليوم</label>
+              <input type="number" id="sort_order" class="form-input" value="0" step="1" dir="ltr" />
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label" for="start_time">يبدأ من</label>
+              <input type="time" id="start_time" class="form-input" dir="ltr" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="end_time">لحد</label>
+              <input type="time" id="end_time" class="form-input" dir="ltr" />
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label" for="location">القاعة / المكان</label>
+              <input type="text" id="location" class="form-input" placeholder="مثال: قاعة 301 / A2" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="instructor">الدكتور / المراقب</label>
+              <input type="text" id="instructor" class="form-input" placeholder="اختياري" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="notes">ملاحظة</label>
+            <input type="text" id="notes" class="form-input" placeholder="اختياري — مثال: إحضار البطاقة الجامعية" />
+          </div>
+
+          <div class="form-group">
+            <label class="form-check" for="is_published">
+              <input type="checkbox" id="is_published" checked />
+              <span>منشور للطلاب في الصفحة الرئيسية</span>
+            </label>
+          </div>
+
+          <div class="flex gap-1" style="margin-top:.35rem">
+            <button type="submit" class="btn btn-primary">حفظ الامتحان</button>
+            <button type="button" class="btn btn-secondary" id="cancel-btn">إلغاء</button>
+          </div>
+        </form>
+      </div>
+
+      <div id="list" role="region" aria-label="قائمة امتحانات الفاينل">
+        <div class="card" style="padding:18px;text-align:center;color:var(--text-muted)">جاري تحميل جدول الفاينل…</div>
+      </div>
+    </div>
+  </main>
+
+  <script type="module" src="../assets/js/admin-final-exams.js?v=1"></script>
+</body>
+</html>
