@@ -11,12 +11,13 @@ AS $$
   SELECT EXISTS (
     SELECT 1 FROM public.profiles
     WHERE id = auth.uid()
-      AND role IN ('admin', 'moderator')
+      AND role IN ('admin', 'super_admin', 'moderator')
       AND COALESCE(is_active, true) = true
   );
 $$;
 
-GRANT EXECUTE ON FUNCTION public.is_admin_or_moderator() TO authenticated, anon;
+REVOKE ALL ON FUNCTION public.is_admin_or_moderator() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.is_admin_or_moderator() TO authenticated;
 
 CREATE TABLE IF NOT EXISTS public.final_exams (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),

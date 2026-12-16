@@ -1,44 +1,154 @@
 {
   "rewrites": [
-    { "source": "/offline", "destination": "/offline.html" },
-    { "source": "/status", "destination": "/status.html" },
-    { "source": "/login", "destination": "/login.html" },
-    { "source": "/home", "destination": "/home.html" },
-    { "source": "/subjects", "destination": "/subjects.html" },
-    { "source": "/quizzes", "destination": "/quizzes.html" },
-    { "source": "/quiz-take", "destination": "/quiz-take.html" },
-    { "source": "/schedule", "destination": "/schedule.html" },
-    { "source": "/online-sections", "destination": "/online-sections.html" },
-    { "source": "/online-schedule", "destination": "/online-schedule.html" },
-    { "source": "/admin/statistics", "destination": "/admin/statistics.html" },
-    { "source": "/admin/quiz-questions", "destination": "/admin/quiz-questions.html" },
-    { "source": "/announcements", "destination": "/updates.html" },
-    { "source": "/notifications", "destination": "/notifications.html" },
-    { "source": "/profile", "destination": "/profile.html" },
-    { "source": "/study-plan", "destination": "/study-plan.html" },
-    { "source": "/chat", "destination": "/chat.html" },
-    { "source": "/admin/codes", "destination": "/admin/codes.html" },
-    { "source": "/admin/students", "destination": "/admin/students.html" },
-    { "source": "/admin/ai", "destination": "/admin/ai.html" },
-    { "source": "/faq", "destination": "/faq.html" },
-    { "source": "/about", "destination": "/about.html" },
-    { "source": "/contact", "destination": "/contact.html" },
-    { "source": "/privacy", "destination": "/privacy.html" },
-    { "source": "/file-view", "destination": "/file-view.html" },
-    { "source": "/devtools-blocked", "destination": "/devtools-blocked.html" },
-    { "source": "/chrome-required", "destination": "/chrome-required.html" },
-    { "source": "/admin/hackers", "destination": "/admin/hackers.html" },
-    { "source": "/term2", "destination": "/term2.html" }
+    {
+      "source": "/offline",
+      "destination": "/offline.html"
+    },
+    {
+      "source": "/status",
+      "destination": "/status.html"
+    },
+    {
+      "source": "/login",
+      "destination": "/login.html"
+    },
+    {
+      "source": "/home",
+      "destination": "/home.html"
+    },
+    {
+      "source": "/subjects",
+      "destination": "/subjects.html"
+    },
+    {
+      "source": "/quizzes",
+      "destination": "/quizzes.html"
+    },
+    {
+      "source": "/quiz-take",
+      "destination": "/quiz-take.html"
+    },
+    {
+      "source": "/schedule",
+      "destination": "/schedule.html"
+    },
+    {
+      "source": "/online-sections",
+      "destination": "/online-sections.html"
+    },
+    {
+      "source": "/online-schedule",
+      "destination": "/online-schedule.html"
+    },
+    {
+      "source": "/admin/statistics",
+      "destination": "/admin/statistics.html"
+    },
+    {
+      "source": "/admin/quiz-questions",
+      "destination": "/admin/quiz-questions.html"
+    },
+    {
+      "source": "/announcements",
+      "destination": "/updates.html"
+    },
+    {
+      "source": "/notifications",
+      "destination": "/notifications.html"
+    },
+    {
+      "source": "/profile",
+      "destination": "/profile.html"
+    },
+    {
+      "source": "/study-plan",
+      "destination": "/study-plan.html"
+    },
+    {
+      "source": "/chat",
+      "destination": "/chat.html"
+    },
+    {
+      "source": "/admin/codes",
+      "destination": "/admin/codes.html"
+    },
+    {
+      "source": "/admin/students",
+      "destination": "/admin/students.html"
+    },
+    {
+      "source": "/admin/ai",
+      "destination": "/admin/ai.html"
+    },
+    {
+      "source": "/faq",
+      "destination": "/faq.html"
+    },
+    {
+      "source": "/about",
+      "destination": "/about.html"
+    },
+    {
+      "source": "/contact",
+      "destination": "/contact.html"
+    },
+    {
+      "source": "/privacy",
+      "destination": "/privacy.html"
+    },
+    {
+      "source": "/file-view",
+      "destination": "/file-view.html"
+    },
+    {
+      "source": "/devtools-blocked",
+      "destination": "/devtools-blocked.html"
+    },
+    {
+      "source": "/chrome-required",
+      "destination": "/chrome-required.html"
+    },
+    {
+      "source": "/admin/hackers",
+      "destination": "/admin/hackers.html"
+    },
+    {
+      "source": "/term2",
+      "destination": "/term2.html"
+    },
+    {
+      "source": "/final-exams",
+      "destination": "/final-exams.html"
+    },
+    {
+      "source": "/admin/final-exams",
+      "destination": "/admin/final-exams.html"
+    }
   ],
   "headers": [
     {
       "source": "/(.*)",
       "headers": [
-        { "key": "Strict-Transport-Security", "value": "max-age=63072000; includeSubDomains; preload" },
-        { "key": "X-Frame-Options", "value": "DENY" },
-        { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
-        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=(), notifications=(self)" },
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=63072000; includeSubDomains; preload"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=(), notifications=(self)"
+        },
         {
           "key": "Content-Security-Policy",
           "value": "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' https://fonts.gstatic.com https://cdn.jsdelivr.net data:; img-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://supabase.co https://*.supabase.in wss://*.supabase.in https://cdn.jsdelivr.net; frame-src 'self' blob: data: https://*.supabase.co https://*.supabase.in; object-src 'self' blob: data: https://*.supabase.co https://*.supabase.in; media-src 'self' blob: data: https://*.supabase.co https://*.supabase.in; worker-src 'self' blob: https://cdn.jsdelivr.net; child-src 'self' blob: https://cdn.jsdelivr.net; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
@@ -48,8 +158,14 @@
     {
       "source": "/sw.js",
       "headers": [
-        { "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" },
-        { "key": "Service-Worker-Allowed", "value": "/" }
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        },
+        {
+          "key": "Service-Worker-Allowed",
+          "value": "/"
+        }
       ]
     }
   ]
