@@ -23,6 +23,7 @@
     table.codes-table th{white-space:nowrap;text-align:right}
     .code-pill{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.78rem;background:var(--surface-soft);border:1px solid var(--border);border-radius:6px;padding:2px 8px;direction:ltr;unicode-bidi:isolate;display:inline-block;max-width:100%;overflow-wrap:anywhere}
     .badge-admin{background:#fdf0e4!important;color:#b04a12!important}
+    .badge-owner{background:#3b1f6e!important;color:#f3e8ff!important;border:1px solid #7c3aed!important}
     .badge-mod{background:#eef4ff!important;color:#1e4fa8!important}
     .badge-off{background:#fdeceb!important;color:#9b1c1c!important}
     .row-actions{display:flex;gap:6px;flex-wrap:wrap}
@@ -81,13 +82,16 @@
       <div class="codes-grid">
         <div>
           <form id="add-form" class="codes-card mb-3">
+            <h2 id="add-form-title" style="margin:0 0 10px;font-size:.95rem">إضافة كود يدوي</h2>
+            <input type="hidden" id="edit-id" value="" />
             <h2>إضافة كود يدوي</h2>
             <div class="form-group"><label class="form-label" for="code">الكود الجامعي *</label><input class="form-input" type="text" id="code" required autocomplete="off" spellcheck="false" dir="auto" placeholder="مثال: 20230045" /></div>
             <div class="form-group"><label class="form-label" for="full_name">اسم الطالب *</label><input class="form-input" type="text" id="full_name" required autocomplete="off" placeholder="الاسم كامل" /></div>
-            <div class="form-group"><label class="form-label" for="role">الصلاحية</label><select class="form-select" id="role"><option value="student" selected>طالب</option><option value="moderator">مشرف</option><option value="admin">أدمن</option></select></div>
+            <div class="form-group"><label class="form-label" for="role">الصلاحية</label><select class="form-select" id="role"><option value="student" selected>طالب</option><option value="moderator">مشرف</option><option value="admin">أدمن</option><option value="owner">مسؤول</option></select></div>
             <div class="form-group"><label class="form-label" for="gender">الجنس</label><select class="form-select" id="gender"><option value="" selected>يتحدد تلقائي من الاسم</option><option value="male">شب (ذكر)</option><option value="female">شابة (أنثى)</option></select></div>
             <div class="form-group"><label class="form-label" for="max_devices">عدد الأجهزة المسموح</label><input class="form-input" type="number" id="max_devices" min="1" max="2000000" value="2" inputmode="numeric" /><p class="text-xs text-muted" style="margin:4px 0 0">من 1 إلى 2,000,000 جهاز. تقدر تعدّله بعدين من القائمة.</p></div>
-            <button type="submit" class="btn btn-primary btn-block" id="add-btn">حفظ الكود</button>
+            <button type="submit" class="btn btn-primary btn-block" id="add-btn" data-mode="create">حفظ الكود</button>
+            <button type="button" class="btn btn-secondary btn-block hidden" id="cancel-edit-btn" style="margin-top:8px">إلغاء التعديل</button>
           </form>
           <div class="codes-card">
             <h2>استيراد من Excel / CSV</h2>

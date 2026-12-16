@@ -8,16 +8,40 @@ const state = {
   codeCol: -1,
   nameCol: -1,
   genderCol: -1,
-  linkedOnly: false
+  linkedOnly: false,
+  me: { userId: null, role: 'student', isOwner: false }
 };
+
+const OWNER_ROLES = new Set(['owner', 'super_admin']);
+const ADMIN_ROLES = new Set(['owner', 'super_admin', 'admin', 'moderator']);
+
+function isOwnerRole(role) {
+  return OWNER_ROLES.has(String(role || '').toLowerCase());
+}
+
+function canAssignOwner() {
+  if (state.me.isOwner) return true;
+  // أول مرة: لو مفيش مسؤول في النظام، الأدمن يقدر يعيّن نفسه مسؤول
+  return !(state.rows || []).some((r) => isOwnerRole(r.role));
+}
+
+function canManageRow(row) {
+  if (!row) return false;
+  // المسؤول محمي: الأدمن العادي مش بيقدر يمسحه أو يعدّل صلاحياته الحساسة
+  if (isOwnerRole(row.role) && !state.me.isOwner) return false;
+  return true;
+}
+
 
 const $ = (id) => document.getElementById(id);
 const normalizeCode = (v) => String(v || '').trim().replace(/\s+/g, ' ').toUpperCase();
 const normKey = (v) => normalizeCode(v);
 
 function roleLabel(role) {
-  if (role === 'admin') return { text: 'أدمن', cls: 'badge-admin' };
-  if (role === 'moderator') return { text: 'مشرف', cls: 'badge-mod' };
+  const r = String(role || '').toLowerCase();
+  if (r === 'owner' || r === 'super_admin') return { text: 'مسؤول', cls: 'badge-owner' };
+  if (r === 'admin') return { text: 'أدمن', cls: 'badge-admin' };
+  if (r === 'moderator') return { text: 'مشرف', cls: 'badge-mod' };
   return { text: 'طالب', cls: '' };
 }
 
@@ -132,21 +156,85 @@ function updateCounts() {
 }
 
 function rowActionsHtml(r) {
-  return (
-    '<div class="row-actions">' +
-    '<button type="button" class="btn btn-sm btn-outline toggle-btn">' +
-    (r.is_active === false ? 'تفعيل' : 'إيقاف') +
-    '</button>' +
-    ((r.device_id || (Array.isArray(r.device_ids) && r.device_ids.length > 0))
-      ? '<button type="button" class="btn btn-sm btn-outline reset-device-btn">إعادة ضبط الأجهزة</button>'
-      : '') +
-    (r.linked_user_id
-      ? '<button type="button" class="btn btn-sm btn-outline unlink-btn">فك الربط</button>'
-      : '') +
-    '<button type="button" class="btn btn-sm btn-danger delete-btn">حذف</button>' +
-    '</div>'
-  );
+  const protectedOwner = isOwnerRole(r.role) && !state.me.isOwner;
+  const parts = [
+    '<div class="row-actions">',
+    '<button type="button" class="btn btn-sm btn-primary edit-btn">تعديل</button>'
+  ];
+  if (!protectedOwner) {
+    parts.push(
+      '<button type="button" class="btn btn-sm btn-outline toggle-btn">' +
+        (r.is_active === false ? 'تفعيل' : 'إيقاف') +
+        '</button>'
+    );
+  }
+  if (r.device_id || (Array.isArray(r.device_ids) && r.device_ids.length > 0)) {
+    parts.push(
+      '<button type="button" class="btn btn-sm btn-outline reset-device-btn">إعادة ضبط الأجهزة</button>'
+    );
+  }
+  if (r.linked_user_id && !protectedOwner) {
+    parts.push('<button type="button" class="btn btn-sm btn-outline unlink-btn">فك الربط</button>');
+  }
+  if (!protectedOwner) {
+    parts.push('<button type="button" class="btn btn-sm btn-danger delete-btn">حذف</button>');
+  } else {
+    parts.push('<span class="badge badge-owner" title="محمي">محمي</span>');
+  }
+  parts.push('</div>');
+  return parts.join('');
 }
+
+function resetAddForm() {
+  const form = $('add-form');
+  if (form) form.reset();
+  if ($('edit-id')) $('edit-id').value = '';
+  if ($('role')) $('role').value = 'student';
+  if ($('gender')) $('gender').value = '';
+  if ($('max_devices')) $('max_devices').value = '2';
+  if ($('add-btn')) {
+    $('add-btn').textContent = 'حفظ الكود';
+    $('add-btn').dataset.mode = 'create';
+  }
+  if ($('add-form-title')) $('add-form-title').textContent = 'إضافة كود يدوي';
+  if ($('cancel-edit-btn')) $('cancel-edit-btn').classList.add('hidden');
+  // خيارات الصلاحية: غير المسؤول مش بيشوف تعيين مسؤول
+  syncRoleOptions();
+}
+
+function syncRoleOptions() {
+  const sel = $('role');
+  if (!sel) return;
+  const ownerOpt = sel.querySelector('option[value="owner"]');
+  if (ownerOpt) {
+    const allow = canAssignOwner();
+    ownerOpt.disabled = !allow;
+    ownerOpt.hidden = !allow;
+  }
+}
+
+function fillEditForm(row) {
+  if (!row) return;
+  if ($('edit-id')) $('edit-id').value = row.id;
+  if ($('code')) $('code').value = row.code || '';
+  if ($('full_name')) $('full_name').value = row.full_name || '';
+  if ($('role')) {
+    const r = String(row.role || 'student').toLowerCase();
+    $('role').value = r === 'super_admin' ? 'owner' : r;
+  }
+  if ($('gender')) $('gender').value = row.gender === 'male' || row.gender === 'female' ? row.gender : '';
+  if ($('max_devices')) $('max_devices').value = String(row.max_devices != null ? row.max_devices : 2);
+  if ($('add-btn')) {
+    $('add-btn').textContent = 'حفظ التعديلات';
+    $('add-btn').dataset.mode = 'edit';
+  }
+  if ($('add-form-title')) $('add-form-title').textContent = 'تعديل بيانات الطالب';
+  if ($('cancel-edit-btn')) $('cancel-edit-btn').classList.remove('hidden');
+  syncRoleOptions();
+  $('code')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  $('full_name')?.focus();
+}
+
 
 function renderList() {
   const tbody = $('codes-list');
@@ -225,7 +313,7 @@ async function loadCodes() {
   try {
     const { data, error } = await supabase
       .from('student_codes')
-      .select('id, code, full_name, role, gender, is_active, linked_user_id, device_id, device_ids, created_at')
+      .select('id, code, full_name, role, gender, is_active, linked_user_id, device_id, device_ids, max_devices, created_at')
       .order('full_name', { ascending: true })
       .limit(10000);
     if (error) throw error;
@@ -273,36 +361,96 @@ function bindUi() {
   if (addForm) {
     addForm.addEventListener('submit', async (e) => {
       e.preventDefault();
+      const editId = String($('edit-id')?.value || '').trim();
       const code = normalizeCode($('code').value);
       const fullName = String($('full_name').value || '').trim();
-      const role = $('role').value;
+      let role = String($('role').value || 'student').toLowerCase();
+      if (role === 'super_admin') role = 'owner';
       const genderRaw = String($('gender')?.value || '');
       const gender = genderRaw === 'male' || genderRaw === 'female' ? genderRaw : null;
       if (!code || !fullName) {
         showToast('اكتب الكود والاسم.', 'error');
         return;
       }
+      // غير المسؤول مينفعش يعيّن مسؤول
+      if (isOwnerRole(role) && !canAssignOwner()) {
+        showToast('تعيين «مسؤول» متاح للمسؤول فقط (أو عند عدم وجود مسؤول بعد).', 'error');
+        return;
+      }
+      if (editId) {
+        const existing = state.rows.find((r) => String(r.id) === editId);
+        if (existing && isOwnerRole(existing.role) && !state.me.isOwner) {
+          showToast('لا يمكن تعديل حساب المسؤول.', 'error');
+          return;
+        }
+      }
       const btn = $('add-btn');
       if (btn) btn.disabled = true;
       try {
-        const payload = { code, full_name: fullName, role };
-        if (gender) payload.gender = gender;
+        const payload = {
+          code,
+          full_name: fullName,
+          role,
+          gender,
+          updated_at: new Date().toISOString()
+        };
         const maxRaw = Number($('max_devices')?.value);
         if (Number.isFinite(maxRaw) && maxRaw >= 1) {
           payload.max_devices = Math.min(Math.floor(maxRaw), 2000000);
         }
-        const { error } = await supabase.from('student_codes').insert(payload);
+        let error;
+        if (editId) {
+          ({ error } = await supabase.from('student_codes').update(payload).eq('id', editId));
+        } else {
+          ({ error } = await supabase.from('student_codes').insert(payload));
+        }
         if (error) {
           const msg = String(error.message || '');
           if (/duplicate|unique|already/i.test(msg)) showToast('الكود موجود بالفعل.', 'error');
+          else if (/row-level security|rls/i.test(msg))
+            showToast('تعذر الحفظ: صلاحيات RLS. نفّذ fix_student_codes_rls.sql', 'error');
           else showToast('تعذر الحفظ: ' + msg, 'error');
           return;
         }
-        $('code').value = '';
-        $('full_name').value = '';
-        $('role').value = 'student';
-        if ($('gender')) $('gender').value = '';
-        showToast('تم حفظ الكود', 'success');
+        // مزامنة role في profiles لو الحساب مربوط
+        try {
+          const target = editId
+            ? state.rows.find((r) => String(r.id) === editId)
+            : null;
+          const linked =
+            (target && target.linked_user_id) ||
+            (editId
+              ? null
+              : (
+                  await supabase
+                    .from('student_codes')
+                    .select('linked_user_id')
+                    .eq('code_norm', code)
+                    .maybeSingle()
+                ).data?.linked_user_id);
+          // بعد الإضافة/التعديل: لو في linked_user_id نحدّث profiles
+          let linkedId = target?.linked_user_id || null;
+          if (editId) {
+            const { data: refreshed } = await supabase
+              .from('student_codes')
+              .select('linked_user_id')
+              .eq('id', editId)
+              .maybeSingle();
+            linkedId = refreshed?.linked_user_id || linkedId;
+          }
+          if (linkedId) {
+            const profileRole =
+              role === 'owner' ? 'super_admin' : role === 'admin' ? 'admin' : role === 'moderator' ? 'moderator' : 'student';
+            await supabase
+              .from('profiles')
+              .update({ role: profileRole, full_name: fullName, gender: gender || undefined })
+              .eq('id', linkedId);
+          }
+        } catch (syncErr) {
+          console.warn('[codes] profile sync', syncErr);
+        }
+        resetAddForm();
+        showToast(editId ? 'تم تحديث بيانات الطالب.' : 'تم حفظ الكود.', 'success');
         await loadCodes();
       } catch (err) {
         showToast('تعذر الحفظ: ' + String(err?.message || err), 'error');
@@ -311,6 +459,9 @@ function bindUi() {
       }
     });
   }
+
+  $('cancel-edit-btn')?.addEventListener('click', () => resetAddForm());
+
 
   async function onCodesActionClick(e) {
     const btn = e.target.closest('button');
@@ -349,6 +500,17 @@ function bindUi() {
     const host = btn.closest('tr, article.code-card');
     const id = host?.dataset?.id;
     if (!id) return;
+
+    if (btn.classList.contains('edit-btn')) {
+      const row = state.rows.find((r) => r.id === id);
+      if (!row) return;
+      if (isOwnerRole(row.role) && !state.me.isOwner) {
+        showToast('حساب المسؤول محمي — التعديل للمسؤول فقط.', 'error');
+        return;
+      }
+      fillEditForm(row);
+      return;
+    }
 
     if (btn.classList.contains('toggle-btn')) {
       const row = state.rows.find((r) => r.id === id);
@@ -406,7 +568,13 @@ function bindUi() {
 
     if (btn.classList.contains('delete-btn')) {
       const row = state.rows.find((r) => r.id === id);
-      if (!confirm('حذف كود «' + (row?.full_name || '') + '»؟')) return;
+      if (isOwnerRole(row?.role) && !state.me.isOwner) {
+        showToast('لا يمكن حذف حساب المسؤول.', 'error');
+        return;
+      }
+      if (isOwnerRole(row?.role) && state.me.isOwner) {
+        if (!confirm('هذا حساب مسؤول. متأكد من الحذف؟')) return;
+      } else if (!confirm('حذف كود «' + (row?.full_name || '') + '»؟')) return;
       btn.disabled = true;
       const { error } = await supabase.from('student_codes').delete().eq('id', id);
       btn.disabled = false;
@@ -621,7 +789,36 @@ function bindUi() {
   const ok = await protectAdminPage();
   if (!ok) return;
   document.documentElement.classList.remove('admin-auth-pending');
+  try {
+    const profile = ok.profile || null;
+    const userId = ok.user?.id || ok.session?.user?.id || null;
+    const role = String(profile?.role || '').toLowerCase();
+    state.me = {
+      userId,
+      role,
+      isOwner: role === 'owner' || role === 'super_admin'
+    };
+  } catch {
+    state.me = { userId: null, role: 'admin', isOwner: false };
+  }
   initIcons();
   bindUi();
+  resetAddForm();
   await loadCodes();
+  // لو كود المسؤول مربوط بنفس الحساب — اعتبره مسؤول حتى لو profiles لسه admin
+  try {
+    if (!state.me.isOwner && state.me.userId) {
+      const mine = state.rows.find(
+        (r) => r.linked_user_id && String(r.linked_user_id) === String(state.me.userId)
+      );
+      if (mine && isOwnerRole(mine.role)) {
+        state.me.isOwner = true;
+        state.me.role = 'owner';
+        syncRoleOptions();
+        renderList();
+      }
+    }
+  } catch {
+    /* ignore */
+  }
 })();
