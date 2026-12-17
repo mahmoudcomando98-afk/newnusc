@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <style>html.admin-auth-pending body{visibility:hidden!important}</style>
+  <script>document.documentElement.classList.add('admin-auth-pending')</script>
+  <title>إدارة الصلاحيات | للمسؤول</title>
+  <link rel="stylesheet" href="/assets/css/main.css?v=roles-1" />
+  <link rel="stylesheet" href="/assets/css/neutral-theme.css?v=roles-1" />
+  <style>
+    .roles-hint{font-size:.8rem;color:var(--text-muted);background:var(--surface-soft);border:1px dashed var(--border);border-radius:10px;padding:10px 12px;margin-bottom:14px;line-height:1.7}
+    .roles-stats{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+    .roles-stat{flex:1 1 90px;min-width:80px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:10px;text-align:center}
+    .roles-stat-n{font-size:1.3rem;font-weight:800}
+    .roles-stat-l{font-size:.72rem;color:var(--text-muted)}
+    .roles-toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+    .roles-toolbar .form-input,.roles-toolbar .form-select{min-height:40px;flex:1 1 140px}
+    .role-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:12px;margin-bottom:10px;display:flex;gap:12px;align-items:flex-start}
+    .role-card--owner{border-color:#c4b5fd;background:linear-gradient(135deg,#faf5ff 0%,var(--surface) 60%)}
+    .role-avatar{width:44px;height:44px;border-radius:50%;flex:0 0 44px;display:grid;place-items:center;font-weight:800;color:#fff;background:#64748b}
+    .role-avatar--owner{background:linear-gradient(135deg,#7c3aed,#4c1d95)}
+    .role-avatar--admin{background:linear-gradient(135deg,#ea580c,#9a3412)}
+    .role-avatar--mod{background:linear-gradient(135deg,#2563eb,#1e3a8a)}
+    .role-body{flex:1;min-width:0}
+    .role-name{font-weight:800;font-size:.95rem}
+    .role-meta{font-size:.78rem;color:var(--text-muted);margin-top:3px;line-height:1.45;word-break:break-word}
+    .role-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+    .role-actions .form-select{min-height:38px;flex:1 1 140px;max-width:200px}
+    .badge-owner{background:#3b1f6e!important;color:#f3e8ff!important}
+    .badge-admin{background:#fdf0e4!important;color:#b04a12!important}
+    .badge-mod{background:#eef4ff!important;color:#1e4fa8!important}
+    .badge-off{background:#fdeceb!important;color:#9b1c1c!important}
+    .badge-success{background:#e8f7ef!important;color:#0f6b3a!important}
+    .promote-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:16px}
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="container">
+      <a href="/admin/index.html" class="logo">
+        <span class="logo-icon">C</span>
+        <span>إدارة الصلاحيات</span>
+      </a>
+      <a href="/admin/index.html" class="btn btn-sm btn-secondary">رجوع</a>
+    </div>
+  </header>
+  <main class="page" style="padding-bottom:32px">
+    <div class="container page-content">
+      <h1 style="font-size:1.2rem;font-weight:800;margin:0 0 6px">إدارة الصلاحيات</h1>
+      <p class="text-sm text-muted mb-2">للمسؤول فقط — ترقية أو تخفيض أي عضو في الفريق.</p>
+      <div class="roles-hint">
+        <strong>المستويات:</strong>
+        مسؤول (أعلى صلاحية ومحمي) ← أدمن ← مشرف ← طالب.
+        الأدمن العادي مش يقدر يمسح أو يغيّر حساب المسؤول.
+      </div>
+
+      <div class="roles-stats" id="roles-stats"></div>
+
+      <section class="promote-card">
+        <h2 style="font-size:.95rem;margin:0 0 10px;font-weight:800">ترقية بالكود الجامعي</h2>
+        <div class="roles-toolbar" style="margin:0">
+          <input type="text" id="promote-code" class="form-input" placeholder="الكود الجامعي" autocomplete="off" />
+          <select id="promote-role" class="form-select">
+            <option value="admin">أدمن</option>
+            <option value="moderator">مشرف</option>
+            <option value="owner">مسؤول</option>
+            <option value="student">طالب (إزالة صلاحية)</option>
+          </select>
+          <button type="button" class="btn btn-primary" id="promote-btn">تطبيق</button>
+        </div>
+      </section>
+
+      <div class="roles-toolbar">
+        <input type="search" id="roles-search" class="form-input" placeholder="بحث بالاسم أو الكود..." />
+        <select id="roles-filter" class="form-select">
+          <option value="">كل الفريق</option>
+          <option value="owner">مسؤول</option>
+          <option value="admin">أدمن</option>
+          <option value="moderator">مشرف</option>
+        </select>
+        <button type="button" class="btn btn-secondary" id="roles-refresh">تحديث</button>
+      </div>
+      <div id="roles-list"></div>
+    </div>
+  </main>
+  <script type="module" src="/assets/js/admin-roles.js"></script>
+</body>
+</html>

@@ -398,6 +398,7 @@ export default defineConfig(({ mode }) => {
           'admin-settings': resolve(import.meta.dirname, 'admin/settings.html'),
           'admin-hackers': resolve(import.meta.dirname, 'admin/hackers.html'),
           'admin-audit': resolve(import.meta.dirname, 'admin/audit.html'),
+          'admin-roles': resolve(import.meta.dirname, 'admin/roles.html'),
           about: resolve(import.meta.dirname, 'about.html'),
           contact: resolve(import.meta.dirname, 'contact.html'),
           privacy: resolve(import.meta.dirname, 'privacy.html'),
