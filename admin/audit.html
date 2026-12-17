@@ -6,25 +6,67 @@
   <style>html.admin-auth-pending body{visibility:hidden!important}</style>
   <script>document.documentElement.classList.add('admin-auth-pending')</script>
   <title>سجل النشاط | للمسؤول فقط</title>
-  <link rel="stylesheet" href="/assets/css/main.css?v=audit-1" />
-  <link rel="stylesheet" href="/assets/css/neutral-theme.css?v=audit-1" />
+  <link rel="stylesheet" href="/assets/css/main.css?v=audit-2" />
+  <link rel="stylesheet" href="/assets/css/neutral-theme.css?v=audit-2" />
   <style>
     .audit-toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;align-items:center}
     .audit-toolbar .form-input,.audit-toolbar .form-select{min-height:40px;flex:1 1 160px}
-    .audit-row{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:10px}
+    .audit-row{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-bottom:10px}
     .audit-row-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
     .audit-time{font-size:.78rem;color:var(--text-muted)}
     .audit-actor{font-size:.9rem;margin-bottom:4px}
-    .audit-meta{margin-top:6px;padding:8px;background:var(--surface-soft);border-radius:8px;line-height:1.5;word-break:break-word}
+    .audit-meta{margin-top:6px;padding:8px 10px;background:var(--surface-soft);border-radius:8px;line-height:1.5;word-break:break-word;font-size:.82rem}
     .badge-off{background:#fdeceb!important;color:#9b1c1c!important}
     .badge-success{background:#e8f7ef!important;color:#0f6b3a!important}
     .badge-admin{background:#fdf0e4!important;color:#b04a12!important}
-    .badge-owner{background:#3b1f6e!important;color:#f3e8ff!important}
-    .admins-grid{display:grid;grid-template-columns:1fr;gap:8px}
-    @media(min-width:700px){.admins-grid{grid-template-columns:1fr 1fr}}
-    .admin-person{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-    .admin-person-name{font-weight:700;font-size:.92rem}
-    .admin-person-meta{font-size:.78rem;color:var(--text-muted);margin-top:2px}
+    .badge-owner{background:#3b1f6e!important;color:#f3e8ff!important;border:1px solid #7c3aed!important}
+    .badge-mod{background:#eef4ff!important;color:#1e4fa8!important}
+
+    .admins-panel{margin-bottom:22px}
+    .admins-panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+    .admins-panel-head h2{font-size:1.05rem;margin:0;font-weight:800}
+    .admins-stats{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+    .admins-stat{
+      flex:1 1 100px;min-width:90px;background:var(--surface);border:1px solid var(--border);
+      border-radius:12px;padding:10px 12px;text-align:center
+    }
+    .admins-stat-n{font-size:1.35rem;font-weight:800;line-height:1.2}
+    .admins-stat-l{font-size:.72rem;color:var(--text-muted);margin-top:2px}
+    .admins-stat--owner .admins-stat-n{color:#7c3aed}
+    .admins-stat--admin .admins-stat-n{color:#b04a12}
+    .admins-stat--mod .admins-stat-n{color:#1e4fa8}
+    .admins-filters{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+    .admins-filters button{
+      border:1px solid var(--border);background:var(--surface);border-radius:999px;
+      padding:6px 12px;font-size:.78rem;cursor:pointer;min-height:34px
+    }
+    .admins-filters button[aria-pressed="true"]{
+      background:#1e293b;color:#fff;border-color:#1e293b
+    }
+    .admins-grid{display:grid;grid-template-columns:1fr;gap:10px}
+    @media(min-width:640px){.admins-grid{grid-template-columns:1fr 1fr}}
+    @media(min-width:1000px){.admins-grid{grid-template-columns:1fr 1fr 1fr}}
+    .admin-person{
+      background:var(--surface);border:1px solid var(--border);border-radius:14px;
+      padding:12px;display:flex;gap:12px;align-items:flex-start;
+      transition:border-color .15s, box-shadow .15s
+    }
+    .admin-person:hover{border-color:#94a3b8;box-shadow:0 2px 10px rgba(15,23,42,.06)}
+    .admin-person--owner{border-color:#c4b5fd;background:linear-gradient(135deg,#faf5ff 0%,var(--surface) 55%)}
+    .admin-avatar{
+      width:44px;height:44px;border-radius:50%;flex:0 0 44px;
+      display:grid;place-items:center;font-weight:800;font-size:1rem;
+      color:#fff;background:#64748b;letter-spacing:0
+    }
+    .admin-avatar--owner{background:linear-gradient(135deg,#7c3aed,#4c1d95)}
+    .admin-avatar--admin{background:linear-gradient(135deg,#ea580c,#9a3412)}
+    .admin-avatar--mod{background:linear-gradient(135deg,#2563eb,#1e3a8a)}
+    .admin-person-body{flex:1;min-width:0}
+    .admin-person-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+    .admin-person-name{font-weight:800;font-size:.95rem;line-height:1.35;word-break:break-word}
+    .admin-person-meta{font-size:.78rem;color:var(--text-muted);margin-top:4px;line-height:1.45;word-break:break-word}
+    .admin-person-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+    .section-title{font-size:1.05rem;margin:0 0 10px;font-weight:800}
   </style>
 </head>
 <body>
@@ -39,21 +81,30 @@
   </header>
   <main class="page" style="padding-bottom:32px">
     <div class="container page-content">
-      <h1 class="mb-1" style="font-size:1.15rem">سجل نشاط المنصة</h1>
+      <h1 class="mb-1" style="font-size:1.2rem;font-weight:800">سجل نشاط المنصة</h1>
       <p class="text-sm text-muted mb-3">
         للمسؤول فقط — كل إضافة / تعديل / حذف / حظر من الأدمنز والطاقم يظهر هنا تلقائيًا.
-        <span id="audit-count" class="badge" style="margin-inline-start:6px">0</span>
       </p>
 
-      <section class="admins-panel mb-3" aria-label="قائمة الأدمنز">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px">
-          <h2 style="font-size:1rem;margin:0">كل الأدمنز والطاقم
+      <section class="admins-panel" aria-label="قائمة الأدمنز">
+        <div class="admins-panel-head">
+          <h2>فريق الإدارة
             <span id="admins-count" class="badge" style="margin-inline-start:6px">0</span>
           </h2>
         </div>
+        <div class="admins-stats" id="admins-stats" aria-live="polite"></div>
+        <div class="admins-filters" id="admins-filters" role="group" aria-label="تصفية الأدمنز">
+          <button type="button" data-role="" aria-pressed="true">الكل</button>
+          <button type="button" data-role="owner" aria-pressed="false">مسؤول</button>
+          <button type="button" data-role="admin" aria-pressed="false">أدمن</button>
+          <button type="button" data-role="moderator" aria-pressed="false">مشرف</button>
+        </div>
         <div id="admins-list" class="admins-grid"></div>
       </section>
-      <h2 style="font-size:1rem;margin:0 0 10px">سجل الحركات</h2>
+
+      <h2 class="section-title">سجل الحركات
+        <span id="audit-count" class="badge" style="margin-inline-start:6px">0</span>
+      </h2>
       <div class="audit-toolbar">
         <input type="search" id="audit-search" class="form-input" placeholder="بحث بالاسم أو الإجراء أو التفاصيل..." />
         <select id="audit-filter" class="form-select">

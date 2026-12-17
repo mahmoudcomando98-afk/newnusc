@@ -9,7 +9,9 @@ const state = {
   rows: [],
   actors: {},
   filterAction: '',
-  search: ''
+  search: '',
+  admins: [],
+  adminRoleFilter: ''
 };
 
 const $ = (id) => document.getElementById(id);
@@ -133,43 +135,113 @@ function render() {
 
 function staffRoleLabel(role) {
   const r = String(role || '').toLowerCase();
-  if (r === 'owner' || r === 'super_admin') return { text: 'مسؤول', cls: 'badge-owner' };
-  if (r === 'admin') return { text: 'أدمن', cls: 'badge-admin' };
-  if (r === 'moderator') return { text: 'مشرف', cls: 'badge-admin' };
-  return { text: role || '—', cls: 'badge' };
+  if (r === 'owner' || r === 'super_admin') return { text: 'مسؤول', cls: 'badge-owner', key: 'owner' };
+  if (r === 'admin') return { text: 'أدمن', cls: 'badge-admin', key: 'admin' };
+  if (r === 'moderator') return { text: 'مشرف', cls: 'badge-mod', key: 'moderator' };
+  return { text: role || '—', cls: 'badge', key: 'other' };
 }
 
-function renderAdmins(list) {
+function initialOf(name) {
+  const s = String(name || '?').trim();
+  return [...s][0]?.toUpperCase() || '?';
+}
+
+function renderAdminStats(list) {
+  const el = $('admins-stats');
+  if (!el) return;
+  let owners = 0,
+    admins = 0,
+    mods = 0,
+    active = 0;
+  for (const p of list) {
+    const k = staffRoleLabel(p.role).key;
+    if (k === 'owner') owners++;
+    else if (k === 'admin') admins++;
+    else if (k === 'moderator') mods++;
+    if (p.is_active !== false && !p.is_banned) active++;
+  }
+  el.innerHTML =
+    '<div class="admins-stat admins-stat--owner"><div class="admins-stat-n">' +
+    owners +
+    '</div><div class="admins-stat-l">مسؤول</div></div>' +
+    '<div class="admins-stat admins-stat--admin"><div class="admins-stat-n">' +
+    admins +
+    '</div><div class="admins-stat-l">أدمن</div></div>' +
+    '<div class="admins-stat admins-stat--mod"><div class="admins-stat-n">' +
+    mods +
+    '</div><div class="admins-stat-l">مشرف</div></div>' +
+    '<div class="admins-stat"><div class="admins-stat-n">' +
+    active +
+    '</div><div class="admins-stat-l">نشط الآن</div></div>';
+}
+
+function renderAdmins() {
   const el = $('admins-list');
   if (!el) return;
-  if ($('admins-count')) $('admins-count').textContent = String(list.length);
+  const filter = state.adminRoleFilter;
+  let list = state.admins;
+  if (filter === 'owner') {
+    list = list.filter((p) => staffRoleLabel(p.role).key === 'owner');
+  } else if (filter === 'admin') {
+    list = list.filter((p) => staffRoleLabel(p.role).key === 'admin');
+  } else if (filter === 'moderator') {
+    list = list.filter((p) => staffRoleLabel(p.role).key === 'moderator');
+  }
+  if ($('admins-count')) $('admins-count').textContent = String(state.admins.length);
+  renderAdminStats(state.admins);
+
   if (!list.length) {
-    el.innerHTML = '<p class="text-muted" style="padding:8px;margin:0">مفيش أدمنز ظاهرين.</p>';
+    el.innerHTML =
+      '<p class="text-muted" style="padding:12px;margin:0;grid-column:1/-1;text-align:center">مفيش نتائج في التصنيف ده.</p>';
     return;
   }
+
   el.innerHTML = list
     .map((p) => {
       const role = staffRoleLabel(p.role);
+      const isOwner = role.key === 'owner';
+      const avatarCls =
+        'admin-avatar' +
+        (role.key === 'owner'
+          ? ' admin-avatar--owner'
+          : role.key === 'admin'
+            ? ' admin-avatar--admin'
+            : role.key === 'moderator'
+              ? ' admin-avatar--mod'
+              : '');
       const status =
         p.is_active === false || p.is_banned
           ? '<span class="badge badge-off">موقوف</span>'
           : '<span class="badge badge-success">نشط</span>';
-      const code = p.code ? '<span class="admin-person-meta">كود: ' + escapeHtml(p.code) + '</span>' : '';
+      const metaBits = [];
+      if (p.code) metaBits.push('الكود: ' + p.code);
+      if (p.email) metaBits.push(p.email);
       return (
-        '<div class="admin-person">' +
-        '<div><div class="admin-person-name">' +
+        '<article class="admin-person' +
+        (isOwner ? ' admin-person--owner' : '') +
+        '">' +
+        '<div class="' +
+        avatarCls +
+        '" aria-hidden="true">' +
+        escapeHtml(initialOf(p.full_name || p.email)) +
+        '</div>' +
+        '<div class="admin-person-body">' +
+        '<div class="admin-person-top">' +
+        '<div class="admin-person-name">' +
         escapeHtml(p.full_name || p.email || 'بدون اسم') +
         '</div>' +
-        code +
-        (p.email ? '<div class="admin-person-meta">' + escapeHtml(p.email) + '</div>' : '') +
-        '</div><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">' +
+        '</div>' +
+        (metaBits.length
+          ? '<div class="admin-person-meta">' + escapeHtml(metaBits.join(' · ')) + '</div>'
+          : '') +
+        '<div class="admin-person-tags">' +
         '<span class="badge ' +
         role.cls +
         '">' +
         role.text +
         '</span>' +
         status +
-        '</div></div>'
+        '</div></div></article>'
       );
     })
     .join('');
@@ -177,9 +249,10 @@ function renderAdmins(list) {
 
 async function loadAdmins() {
   const el = $('admins-list');
-  if (el) el.innerHTML = '<div class="skeleton skeleton-title"></div>';
+  if (el)
+    el.innerHTML =
+      '<div class="skeleton skeleton-title" style="grid-column:1/-1"></div>';
 
-  // من profiles
   const { data: profiles, error: pErr } = await supabase
     .from('profiles')
     .select('id, full_name, email, role, is_active, is_banned')
@@ -187,7 +260,6 @@ async function loadAdmins() {
     .order('full_name', { ascending: true })
     .limit(200);
 
-  // من student_codes (لو الدور هناك ومش متزامن)
   const { data: codes } = await supabase
     .from('student_codes')
     .select('id, code, full_name, role, is_active, linked_user_id')
@@ -215,7 +287,6 @@ async function loadAdmins() {
     if (existing) {
       existing.code = c.code;
       if (!existing.full_name) existing.full_name = c.full_name;
-      // لو profiles طالب والكود مسؤول — اعتبر دور الكود
       const cr = String(c.role || '').toLowerCase();
       const pr = String(existing.role || '').toLowerCase();
       if ((cr === 'owner' || cr === 'super_admin') && pr !== 'owner' && pr !== 'super_admin') {
@@ -234,16 +305,14 @@ async function loadAdmins() {
     }
   }
 
-  if (pErr) {
-    console.warn('[audit] loadAdmins profiles', pErr);
-  }
+  if (pErr) console.warn('[audit] loadAdmins profiles', pErr);
 
-  const list = [...byKey.values()].sort((a, b) => {
+  state.admins = [...byKey.values()].sort((a, b) => {
     const rank = (r) => {
-      r = String(r || '').toLowerCase();
-      if (r === 'owner' || r === 'super_admin') return 0;
-      if (r === 'admin') return 1;
-      if (r === 'moderator') return 2;
+      const k = staffRoleLabel(r).key;
+      if (k === 'owner') return 0;
+      if (k === 'admin') return 1;
+      if (k === 'moderator') return 2;
       return 3;
     };
     const d = rank(a.role) - rank(b.role);
@@ -251,7 +320,7 @@ async function loadAdmins() {
     return String(a.full_name || '').localeCompare(String(b.full_name || ''), 'ar');
   });
 
-  renderAdmins(list);
+  renderAdmins();
 }
 
 async function loadLogs() {
@@ -290,6 +359,15 @@ async function loadLogs() {
 }
 
 function bindUi() {
+  $('admins-filters')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-role]');
+    if (!btn) return;
+    state.adminRoleFilter = btn.getAttribute('data-role') || '';
+    $('admins-filters')?.querySelectorAll('button[data-role]').forEach((b) => {
+      b.setAttribute('aria-pressed', String(b === btn));
+    });
+    renderAdmins();
+  });
   $('audit-search')?.addEventListener('input', (e) => {
     state.search = e.target.value || '';
     render();
