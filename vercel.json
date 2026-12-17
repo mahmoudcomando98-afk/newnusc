@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/admin/audit",
+      "destination": "/admin/audit.html"
+    },
+    {
       "source": "/offline",
       "destination": "/offline.html"
     },

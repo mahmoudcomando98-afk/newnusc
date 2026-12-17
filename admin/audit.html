@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <style>html.admin-auth-pending body{visibility:hidden!important}</style>
+  <script>document.documentElement.classList.add('admin-auth-pending')</script>
+  <title>سجل النشاط | للمسؤول فقط</title>
+  <link rel="stylesheet" href="/assets/css/main.css?v=audit-1" />
+  <link rel="stylesheet" href="/assets/css/neutral-theme.css?v=audit-1" />
+  <style>
+    .audit-toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;align-items:center}
+    .audit-toolbar .form-input,.audit-toolbar .form-select{min-height:40px;flex:1 1 160px}
+    .audit-row{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:10px}
+    .audit-row-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+    .audit-time{font-size:.78rem;color:var(--text-muted)}
+    .audit-actor{font-size:.9rem;margin-bottom:4px}
+    .audit-meta{margin-top:6px;padding:8px;background:var(--surface-soft);border-radius:8px;line-height:1.5;word-break:break-word}
+    .badge-off{background:#fdeceb!important;color:#9b1c1c!important}
+    .badge-success{background:#e8f7ef!important;color:#0f6b3a!important}
+    .badge-admin{background:#fdf0e4!important;color:#b04a12!important}
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="container">
+      <a href="/admin/index.html" class="logo">
+        <span class="logo-icon">C</span>
+        <span>سجل النشاط</span>
+      </a>
+      <a href="/admin/index.html" class="btn btn-sm btn-secondary">رجوع</a>
+    </div>
+  </header>
+  <main class="page" style="padding-bottom:32px">
+    <div class="container page-content">
+      <h1 class="mb-1" style="font-size:1.15rem">سجل نشاط المنصة</h1>
+      <p class="text-sm text-muted mb-3">
+        للمسؤول فقط — كل إضافة / تعديل / حذف / حظر من الأدمنز والطاقم يظهر هنا تلقائيًا.
+        <span id="audit-count" class="badge" style="margin-inline-start:6px">0</span>
+      </p>
+      <div class="audit-toolbar">
+        <input type="search" id="audit-search" class="form-input" placeholder="بحث بالاسم أو الإجراء أو التفاصيل..." />
+        <select id="audit-filter" class="form-select">
+          <option value="">كل الإجراءات</option>
+          <option value="إضافة">إضافة</option>
+          <option value="تعديل">تعديل</option>
+          <option value="حذف">حذف</option>
+          <option value="حظر">حظر</option>
+          <option value="رفع">رفع/محتوى</option>
+          <option value="إعلان">إعلان</option>
+          <option value="كود">أكواد</option>
+          <option value="إشعار">إشعارات</option>
+          <option value="فاينل">فاينل</option>
+        </select>
+        <button type="button" class="btn btn-secondary" id="audit-refresh">تحديث</button>
+      </div>
+      <div id="audit-list"></div>
+    </div>
+  </main>
+  <script type="module" src="/assets/js/admin-audit.js"></script>
+</body>
+</html>

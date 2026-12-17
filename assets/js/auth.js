@@ -200,7 +200,7 @@ export async function protectPage({ adminOnly = false } = {}) {
   }
   if (adminOnly) {
     const role = String(profile?.role || '').toLowerCase();
-    if (!['admin', 'super_admin', 'moderator'].includes(role)) {
+    if (!['admin', 'super_admin', 'owner', 'moderator'].includes(role)) {
       window.location.replace('/home.html');
       return null;
     }
@@ -211,6 +211,34 @@ export async function protectPage({ adminOnly = false } = {}) {
 
 export async function protectAdminPage() {
   return protectPage({ adminOnly: true });
+}
+
+/** صفحة للمسؤول فقط (owner / super_admin) */
+export async function protectOwnerPage() {
+  const result = await protectPage({ adminOnly: true });
+  if (!result) return null;
+  const role = String(result.profile?.role || '').toLowerCase();
+  let isOwner = role === 'owner' || role === 'super_admin';
+  // احتياطي: كود الطالب مربوط بدور owner
+  if (!isOwner && result.user?.id) {
+    try {
+      const { data } = await supabase
+        .from('student_codes')
+        .select('role')
+        .eq('linked_user_id', result.user.id)
+        .limit(1)
+        .maybeSingle();
+      const r = String(data?.role || '').toLowerCase();
+      if (r === 'owner' || r === 'super_admin') isOwner = true;
+    } catch {
+      /* ignore */
+    }
+  }
+  if (!isOwner) {
+    window.location.replace('/admin/index.html');
+    return null;
+  }
+  return result;
 }
 
 export function initLoginPage() {
