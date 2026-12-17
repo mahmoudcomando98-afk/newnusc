@@ -19,6 +19,12 @@
     .badge-off{background:#fdeceb!important;color:#9b1c1c!important}
     .badge-success{background:#e8f7ef!important;color:#0f6b3a!important}
     .badge-admin{background:#fdf0e4!important;color:#b04a12!important}
+    .badge-owner{background:#3b1f6e!important;color:#f3e8ff!important}
+    .admins-grid{display:grid;grid-template-columns:1fr;gap:8px}
+    @media(min-width:700px){.admins-grid{grid-template-columns:1fr 1fr}}
+    .admin-person{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+    .admin-person-name{font-weight:700;font-size:.92rem}
+    .admin-person-meta{font-size:.78rem;color:var(--text-muted);margin-top:2px}
   </style>
 </head>
 <body>
@@ -38,6 +44,16 @@
         للمسؤول فقط — كل إضافة / تعديل / حذف / حظر من الأدمنز والطاقم يظهر هنا تلقائيًا.
         <span id="audit-count" class="badge" style="margin-inline-start:6px">0</span>
       </p>
+
+      <section class="admins-panel mb-3" aria-label="قائمة الأدمنز">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+          <h2 style="font-size:1rem;margin:0">كل الأدمنز والطاقم
+            <span id="admins-count" class="badge" style="margin-inline-start:6px">0</span>
+          </h2>
+        </div>
+        <div id="admins-list" class="admins-grid"></div>
+      </section>
+      <h2 style="font-size:1rem;margin:0 0 10px">سجل الحركات</h2>
       <div class="audit-toolbar">
         <input type="search" id="audit-search" class="form-input" placeholder="بحث بالاسم أو الإجراء أو التفاصيل..." />
         <select id="audit-filter" class="form-select">

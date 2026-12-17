@@ -131,6 +131,129 @@ function render() {
     .join('');
 }
 
+function staffRoleLabel(role) {
+  const r = String(role || '').toLowerCase();
+  if (r === 'owner' || r === 'super_admin') return { text: 'مسؤول', cls: 'badge-owner' };
+  if (r === 'admin') return { text: 'أدمن', cls: 'badge-admin' };
+  if (r === 'moderator') return { text: 'مشرف', cls: 'badge-admin' };
+  return { text: role || '—', cls: 'badge' };
+}
+
+function renderAdmins(list) {
+  const el = $('admins-list');
+  if (!el) return;
+  if ($('admins-count')) $('admins-count').textContent = String(list.length);
+  if (!list.length) {
+    el.innerHTML = '<p class="text-muted" style="padding:8px;margin:0">مفيش أدمنز ظاهرين.</p>';
+    return;
+  }
+  el.innerHTML = list
+    .map((p) => {
+      const role = staffRoleLabel(p.role);
+      const status =
+        p.is_active === false || p.is_banned
+          ? '<span class="badge badge-off">موقوف</span>'
+          : '<span class="badge badge-success">نشط</span>';
+      const code = p.code ? '<span class="admin-person-meta">كود: ' + escapeHtml(p.code) + '</span>' : '';
+      return (
+        '<div class="admin-person">' +
+        '<div><div class="admin-person-name">' +
+        escapeHtml(p.full_name || p.email || 'بدون اسم') +
+        '</div>' +
+        code +
+        (p.email ? '<div class="admin-person-meta">' + escapeHtml(p.email) + '</div>' : '') +
+        '</div><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">' +
+        '<span class="badge ' +
+        role.cls +
+        '">' +
+        role.text +
+        '</span>' +
+        status +
+        '</div></div>'
+      );
+    })
+    .join('');
+}
+
+async function loadAdmins() {
+  const el = $('admins-list');
+  if (el) el.innerHTML = '<div class="skeleton skeleton-title"></div>';
+
+  // من profiles
+  const { data: profiles, error: pErr } = await supabase
+    .from('profiles')
+    .select('id, full_name, email, role, is_active, is_banned')
+    .in('role', ['admin', 'super_admin', 'owner', 'moderator'])
+    .order('full_name', { ascending: true })
+    .limit(200);
+
+  // من student_codes (لو الدور هناك ومش متزامن)
+  const { data: codes } = await supabase
+    .from('student_codes')
+    .select('id, code, full_name, role, is_active, linked_user_id')
+    .in('role', ['admin', 'super_admin', 'owner', 'moderator'])
+    .order('full_name', { ascending: true })
+    .limit(200);
+
+  const byKey = new Map();
+
+  for (const p of profiles || []) {
+    byKey.set(p.id, {
+      id: p.id,
+      full_name: p.full_name,
+      email: p.email,
+      role: p.role,
+      is_active: p.is_active,
+      is_banned: p.is_banned,
+      code: null
+    });
+  }
+
+  for (const c of codes || []) {
+    const key = c.linked_user_id || 'code:' + c.id;
+    const existing = byKey.get(key);
+    if (existing) {
+      existing.code = c.code;
+      if (!existing.full_name) existing.full_name = c.full_name;
+      // لو profiles طالب والكود مسؤول — اعتبر دور الكود
+      const cr = String(c.role || '').toLowerCase();
+      const pr = String(existing.role || '').toLowerCase();
+      if ((cr === 'owner' || cr === 'super_admin') && pr !== 'owner' && pr !== 'super_admin') {
+        existing.role = c.role;
+      }
+    } else {
+      byKey.set(key, {
+        id: key,
+        full_name: c.full_name,
+        email: null,
+        role: c.role,
+        is_active: c.is_active !== false,
+        is_banned: false,
+        code: c.code
+      });
+    }
+  }
+
+  if (pErr) {
+    console.warn('[audit] loadAdmins profiles', pErr);
+  }
+
+  const list = [...byKey.values()].sort((a, b) => {
+    const rank = (r) => {
+      r = String(r || '').toLowerCase();
+      if (r === 'owner' || r === 'super_admin') return 0;
+      if (r === 'admin') return 1;
+      if (r === 'moderator') return 2;
+      return 3;
+    };
+    const d = rank(a.role) - rank(b.role);
+    if (d !== 0) return d;
+    return String(a.full_name || '').localeCompare(String(b.full_name || ''), 'ar');
+  });
+
+  renderAdmins(list);
+}
+
 async function loadLogs() {
   const el = $('audit-list');
   if (el) el.innerHTML = '<div class="skeleton-card"><div class="skeleton skeleton-title"></div></div>';
@@ -175,7 +298,7 @@ function bindUi() {
     state.filterAction = e.target.value || '';
     render();
   });
-  $('audit-refresh')?.addEventListener('click', () => loadLogs());
+  $('audit-refresh')?.addEventListener('click', () => Promise.all([loadAdmins(), loadLogs()]));
 }
 
 (async function init() {
@@ -184,5 +307,5 @@ function bindUi() {
   document.documentElement.classList.remove('admin-auth-pending');
   initIcons();
   bindUi();
-  await loadLogs();
+  await Promise.all([loadAdmins(), loadLogs()]);
 })();
