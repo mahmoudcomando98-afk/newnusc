@@ -25,7 +25,13 @@ VALUES (
     'image/jpeg',
     'image/png',
     'image/webp',
-    'application/octet-stream'
+    'application/octet-stream',
+    'video/mp4',
+    'video/webm',
+    'video/quicktime',
+    'video/x-msvideo',
+    'video/mpeg',
+    'video/x-matroska'
   ]
 )
 ON CONFLICT (id) DO UPDATE SET

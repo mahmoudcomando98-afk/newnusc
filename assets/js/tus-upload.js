@@ -46,6 +46,9 @@ async function readError(res, fallback) {
     if (res.status === 413 || /payload|too large|size|maximum|exceeded/i.test(String(msg))) {
       return 'الملف أكبر من الحد المسموح على مساحة التخزين (200 ميجا). قلّل الحجم أو قسّمه.';
     }
+    if (/mime type|not supported|allowed_mime/i.test(String(msg))) {
+      return 'نوع الملف غير مسموح في التخزين. نفّذ SQL: supabase/allow_video_mime_materials.sql';
+    }
     if (res.status === 403 || /policy|rls|permission|denied/i.test(String(msg))) {
       return 'مفيش صلاحية رفع على التخزين. تأكد إن حسابك أدمن.';
     }
