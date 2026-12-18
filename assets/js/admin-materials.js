@@ -36,6 +36,18 @@ async function notifyAssignmentSafe(opts) {
   }
 }
 
+function normalizeVideoUrl(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return null;
+  try {
+    const u = new URL(s);
+    if (!/^https?:$/i.test(u.protocol)) return null;
+    return u.href.slice(0, 800);
+  } catch {
+    return null;
+  }
+}
+
 function updateDueDateVisibility() {
   const isAssignment = document.getElementById('material_type').value === 'assignment';
   document.getElementById('due-date-group').classList.toggle('hidden', !isAssignment);
@@ -99,6 +111,8 @@ function resetFormMode() {
   document.getElementById('file-label').textContent = 'الملف *';
   document.getElementById('file').required = true;
   document.getElementById('mat-form').reset();
+  const v = document.getElementById('video_url');
+  if (v) v.value = '';
   const noteReset = document.getElementById('admin_note');
   if (noteReset) noteReset.value = '';
   document.getElementById('material_type').value = 'lecture';
@@ -138,6 +152,8 @@ function openEditForm(item) {
   document.getElementById('due_at').value = formatDateTimeLocal(item.due_at);
   const subUrlEdit = document.getElementById('submission_url');
   if (subUrlEdit) subUrlEdit.value = item.submission_url || '';
+  const videoEdit = document.getElementById('video_url');
+  if (videoEdit) videoEdit.value = item.video_url || '';
   const pubEdit = document.getElementById('is_published');
   if (pubEdit) pubEdit.checked = item.is_published !== false;
   const patEdit = document.getElementById('publish_at');
@@ -248,7 +264,7 @@ async function insertMaterial(payload) {
     }
     const optionalColumns = [
       'description', 'admin_note', 'file_name', 'file_type', 'file_size', 'material_type',
-      'is_published', 'publish_at', 'created_by', 'solution_image_path', 'due_at', 'is_delivered', 'is_pinned', 'submission_url'
+      'is_published', 'publish_at', 'created_by', 'solution_image_path', 'due_at', 'is_delivered', 'is_pinned', 'submission_url', 'video_url'
     ];
     const missingOptional = optionalColumns.find(
       (column) => Object.prototype.hasOwnProperty.call(candidate, column) && isMissingMaterialColumn(result.error, column)
@@ -269,7 +285,7 @@ async function updateMaterial(id, payload) {
     if (!result.error) return result;
     const optionalColumns = [
       'description', 'admin_note', 'file_name', 'file_type', 'file_size', 'material_type',
-      'is_published', 'publish_at', 'solution_image_path', 'file_path', 'due_at', 'is_delivered', 'is_pinned', 'submission_url'
+      'is_published', 'publish_at', 'solution_image_path', 'file_path', 'due_at', 'is_delivered', 'is_pinned', 'submission_url', 'video_url'
     ];
     const missingOptional = optionalColumns.find(
       (column) => Object.prototype.hasOwnProperty.call(candidate, column) && isMissingMaterialColumn(result.error, column)
@@ -289,7 +305,7 @@ async function load() {
     try { document.documentElement.classList.remove('admin-auth-pending'); } catch {}
     let result = await supabase
       .from('materials')
-      .select('id, title, description, admin_note, subject_id, material_type, file_type, file_path, file_name, file_size, solution_image_path, due_at, is_delivered, is_pinned, submission_url, created_at, is_published, publish_at, download_count')
+      .select('id, title, description, admin_note, subject_id, material_type, file_type, file_path, file_name, file_size, solution_image_path, due_at, is_delivered, is_pinned, submission_url, video_url, created_at, is_published, publish_at, download_count')
       .order('created_at', { ascending: false })
       .limit(500);
 
@@ -381,6 +397,7 @@ async function save(event) {
 
   try {
     if (editingId) {
+      const videoUrl = normalizeVideoUrl(document.getElementById('video_url')?.value);
       const payload = {
         title,
         subject_id: subjectId,
@@ -390,6 +407,7 @@ async function save(event) {
         due_at: isAssignment ? dueAt : null,
         is_delivered: isAssignment ? isDeliveredFlag() : false,
         submission_url: isAssignment ? submissionUrl : null,
+        video_url: videoUrl,
         is_published,
         publish_at
       };
@@ -486,6 +504,7 @@ async function save(event) {
         due_at: isAssignment ? dueAt : null,
         is_delivered: false,
         submission_url: isAssignment ? submissionUrl : null,
+        video_url: normalizeVideoUrl(document.getElementById('video_url')?.value),
         is_published,
         publish_at,
         created_by: profile?.id || null

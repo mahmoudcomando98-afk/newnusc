@@ -254,7 +254,7 @@ async function loadSubjectMaterials() {
   let data = null;
   let error = null;
   const preferred =
-    'id, title, description, subject_id, material_type, file_type, file_name, file_size, file_path, solution_image_path, due_at, created_at, is_published, is_pinned, is_delivered, submission_url, publish_at, download_count';
+    'id, title, description, subject_id, material_type, file_type, file_name, file_size, file_path, solution_image_path, due_at, created_at, is_published, is_pinned, is_delivered, submission_url, video_url, publish_at, download_count';
   ({ data, error } = await supabase.from('materials').select(preferred).eq('subject_id', subjectId));
   if (error) {
     ({ data, error } = await supabase.from('materials').select('*').eq('subject_id', subjectId));
@@ -325,6 +325,10 @@ function materialCard(material, badgeLabel) {
   const viewBtn = canViewMaterialInApp(material.file_size)
     ? `<button type="button" class="btn btn-sm btn-primary material-action-btn" data-view="${escapeHtml(material.id || '')}">عرض</button>`
     : '';
+  const videoUrl = normalizeMaterialVideoUrl(material.video_url);
+  const videoBtn = videoUrl
+    ? `<button type="button" class="btn btn-sm btn-primary material-action-btn" data-video-url="${escapeHtml(videoUrl)}" data-video-title="${escapeHtml(material.title || 'فيديو')}">عرض الفيديو</button>`
+    : '';
   return `
     <div class="material-card">
       <div class="material-card-top">
@@ -344,6 +348,7 @@ function materialCard(material, badgeLabel) {
         </div>
       </div>
       <div class="material-card-actions">
+        ${videoBtn}
         ${viewBtn}
         ${solutionBtn}
         ${submitLink ? `<a class="btn btn-sm btn-primary material-action-btn" href="${escapeHtml(submitLink)}" target="_blank" rel="noopener noreferrer">تسليم الواجب</a>` : ''}
@@ -358,6 +363,110 @@ function materialCard(material, badgeLabel) {
     </div>`;
 }
 
+
+function normalizeMaterialVideoUrl(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  try {
+    const u = new URL(s);
+    if (!/^https?:$/i.test(u.protocol)) return '';
+    return u.href;
+  } catch {
+    return '';
+  }
+}
+
+/** YouTube / Vimeo → embed URL، وإلا نفس الرابط (mp4 مباشر) */
+function resolveVideoEmbed(url) {
+  const s = normalizeMaterialVideoUrl(url);
+  if (!s) return null;
+  try {
+    const u = new URL(s);
+    const host = u.hostname.replace(/^www\./, '').toLowerCase();
+    if (host === 'youtu.be') {
+      const id = u.pathname.split('/').filter(Boolean)[0];
+      if (id) return { type: 'iframe', src: 'https://www.youtube.com/embed/' + encodeURIComponent(id) };
+    }
+    if (host.includes('youtube.com')) {
+      let id = u.searchParams.get('v');
+      if (!id && u.pathname.startsWith('/embed/')) id = u.pathname.split('/')[2];
+      if (!id && u.pathname.startsWith('/shorts/')) id = u.pathname.split('/')[2];
+      if (id) return { type: 'iframe', src: 'https://www.youtube.com/embed/' + encodeURIComponent(id) };
+    }
+    if (host.includes('vimeo.com')) {
+      const id = u.pathname.split('/').filter(Boolean)[0];
+      if (id && /^\d+$/.test(id)) return { type: 'iframe', src: 'https://player.vimeo.com/video/' + id };
+    }
+  } catch {
+    /* fall through */
+  }
+  // رابط مباشر لفيديو
+  if (/\.(mp4|webm|ogg)(\?|$)/i.test(s)) return { type: 'video', src: s };
+  // أي رابط آخر نفتحه في iframe بحذر أو نافذة
+  return { type: 'iframe', src: s };
+}
+
+function ensureVideoModal() {
+  let modal = document.getElementById('material-video-modal');
+  if (modal) return modal;
+  modal = document.createElement('div');
+  modal.id = 'material-video-modal';
+  modal.setAttribute('role', 'dialog');
+  modal.setAttribute('aria-modal', 'true');
+  modal.style.cssText =
+    'display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.72);align-items:center;justify-content:center;padding:16px;';
+  modal.innerHTML =
+    '<div style="background:var(--surface,#fff);border-radius:14px;max-width:920px;width:100%;max-height:90vh;overflow:auto;padding:12px">' +
+    '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px">' +
+    '<strong id="material-video-title" style="font-size:.95rem">الفيديو</strong>' +
+    '<button type="button" class="btn btn-sm btn-secondary" id="material-video-close">إغلاق</button></div>' +
+    '<div id="material-video-body" style="position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden"></div>' +
+    '<p style="margin:10px 0 0;text-align:center"><a id="material-video-open" class="btn btn-sm btn-outline" href="#" target="_blank" rel="noopener noreferrer">فتح في تبويب جديد</a></p>' +
+    '</div>';
+  document.body.appendChild(modal);
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) hideVideoModal();
+  });
+  document.getElementById('material-video-close').addEventListener('click', hideVideoModal);
+  return modal;
+}
+
+function hideVideoModal() {
+  const modal = document.getElementById('material-video-modal');
+  const body = document.getElementById('material-video-body');
+  if (body) body.innerHTML = '';
+  if (modal) modal.style.display = 'none';
+}
+
+function showMaterialVideo(url, title) {
+  const resolved = resolveVideoEmbed(url);
+  if (!resolved) {
+    showToast?.('رابط الفيديو غير صالح.');
+    return;
+  }
+  const modal = ensureVideoModal();
+  const body = document.getElementById('material-video-body');
+  const titleEl = document.getElementById('material-video-title');
+  const openLink = document.getElementById('material-video-open');
+  if (titleEl) titleEl.textContent = title || 'الفيديو';
+  if (openLink) {
+    openLink.href = normalizeMaterialVideoUrl(url) || '#';
+    openLink.style.display = normalizeMaterialVideoUrl(url) ? '' : 'none';
+  }
+  if (resolved.type === 'video') {
+    body.innerHTML =
+      '<video controls playsinline style="width:100%;height:100%;object-fit:contain" src="' +
+      escapeHtml(resolved.src) +
+      '"></video>';
+  } else {
+    body.innerHTML =
+      '<iframe title="video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border:0" src="' +
+      escapeHtml(resolved.src) +
+      '"></iframe>';
+  }
+  modal.style.display = 'flex';
+}
+
 function bindDownloads(el) {
   initIcons();
   startDueCountdowns(el);
@@ -370,6 +479,11 @@ function bindDownloads(el) {
     button.addEventListener('click', () => {
       const id = button.dataset.view;
       if (id) window.location.href = `/file-view.html?id=${encodeURIComponent(id)}`;
+    });
+  });
+  el.querySelectorAll('[data-video-url]').forEach((button) => {
+    button.addEventListener('click', () => {
+      showMaterialVideo(button.dataset.videoUrl, button.dataset.videoTitle);
     });
   });
   el.querySelectorAll('[data-solution]').forEach((button) => {
