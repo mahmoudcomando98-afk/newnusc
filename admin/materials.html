@@ -231,7 +231,16 @@
           <div class="form-group">
             <label class="form-label" for="video_url">رابط فيديو (اختياري)</label>
             <input type="url" id="video_url" class="form-input" dir="ltr" maxlength="800" placeholder="https://youtube.com/watch?v=... أو رابط mp4 مباشر" />
-            <p class="form-hint">لو حطيت رابط، هيظهر للطالب زر «عرض الفيديو». لو فاضي الزر مش هيظهر خالص.</p>
+            <p class="form-hint">رابط يوتيوب/فيميو أو mp4. لو فاضي ومفيش ملف فيديو، زر العرض مش هيظهر للطالب.</p>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="video_file">أو ارفع ملف فيديو من جهازك (اختياري)</label>
+            <input type="file" id="video_file" class="form-input" accept="video/mp4,video/webm,video/quicktime,video/x-msvideo,.mp4,.webm,.mov,.avi" />
+            <p class="form-hint" id="video-file-hint">الحد الأقصى 200 ميجا (mp4 / webm / mov). عند التعديل: اتركه فاضي لو مش عايز تغيّر الفيديو المرفوع.</p>
+            <label class="form-check" style="margin-top:8px">
+              <input type="checkbox" id="clear_video" />
+              <span>حذف الفيديو الحالي (رابط + ملف مرفوع)</span>
+            </label>
           </div>
           <div class="form-group">
             <label class="form-label" for="file" id="file-label">الملف *</label>

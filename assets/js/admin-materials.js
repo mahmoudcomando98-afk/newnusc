@@ -113,6 +113,10 @@ function resetFormMode() {
   document.getElementById('mat-form').reset();
   const v = document.getElementById('video_url');
   if (v) v.value = '';
+  const vf = document.getElementById('video_file');
+  if (vf) vf.value = '';
+  const cv = document.getElementById('clear_video');
+  if (cv) cv.checked = false;
   const noteReset = document.getElementById('admin_note');
   if (noteReset) noteReset.value = '';
   document.getElementById('material_type').value = 'lecture';
@@ -154,6 +158,16 @@ function openEditForm(item) {
   if (subUrlEdit) subUrlEdit.value = item.submission_url || '';
   const videoEdit = document.getElementById('video_url');
   if (videoEdit) videoEdit.value = item.video_url || '';
+  const vfEdit = document.getElementById('video_file');
+  if (vfEdit) vfEdit.value = '';
+  const cvEdit = document.getElementById('clear_video');
+  if (cvEdit) cvEdit.checked = false;
+  const videoHint = document.getElementById('video-file-hint');
+  if (videoHint) {
+    videoHint.textContent = item.video_path
+      ? 'في فيديو مرفوع حالياً. ارفع ملف جديد للاستبدال، أو فعّل «حذف الفيديو».'
+      : 'الحد الأقصى 200 ميجا (mp4 / webm / mov). عند التعديل: اتركه فاضي لو مش عايز تغيّر الفيديو المرفوع.';
+  }
   const pubEdit = document.getElementById('is_published');
   if (pubEdit) pubEdit.checked = item.is_published !== false;
   const patEdit = document.getElementById('publish_at');
@@ -172,6 +186,17 @@ async function uploadSolutionImage(file) {
   const path = `solutions/${profile.id}/${Date.now()}_${safeName}`;
   await uploadWithProgress(path, file, 'رفع صورة الحل');
   return path;
+}
+
+async function uploadMaterialVideo(file, subjectId) {
+  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+  const path = `videos/${subjectId || 'general'}/${Date.now()}_${safeName}`;
+  await uploadWithProgress(path, file, 'رفع الفيديو');
+  return path;
+}
+
+function readVideoFileFromForm() {
+  return document.getElementById('video_file')?.files?.[0] || null;
 }
 
 async function init() {
@@ -264,7 +289,7 @@ async function insertMaterial(payload) {
     }
     const optionalColumns = [
       'description', 'admin_note', 'file_name', 'file_type', 'file_size', 'material_type',
-      'is_published', 'publish_at', 'created_by', 'solution_image_path', 'due_at', 'is_delivered', 'is_pinned', 'submission_url', 'video_url'
+      'is_published', 'publish_at', 'created_by', 'solution_image_path', 'due_at', 'is_delivered', 'is_pinned', 'submission_url', 'video_url', 'video_path'
     ];
     const missingOptional = optionalColumns.find(
       (column) => Object.prototype.hasOwnProperty.call(candidate, column) && isMissingMaterialColumn(result.error, column)
@@ -285,7 +310,7 @@ async function updateMaterial(id, payload) {
     if (!result.error) return result;
     const optionalColumns = [
       'description', 'admin_note', 'file_name', 'file_type', 'file_size', 'material_type',
-      'is_published', 'publish_at', 'solution_image_path', 'file_path', 'due_at', 'is_delivered', 'is_pinned', 'submission_url', 'video_url'
+      'is_published', 'publish_at', 'solution_image_path', 'file_path', 'due_at', 'is_delivered', 'is_pinned', 'submission_url', 'video_url', 'video_path'
     ];
     const missingOptional = optionalColumns.find(
       (column) => Object.prototype.hasOwnProperty.call(candidate, column) && isMissingMaterialColumn(result.error, column)
@@ -305,7 +330,7 @@ async function load() {
     try { document.documentElement.classList.remove('admin-auth-pending'); } catch {}
     let result = await supabase
       .from('materials')
-      .select('id, title, description, admin_note, subject_id, material_type, file_type, file_path, file_name, file_size, solution_image_path, due_at, is_delivered, is_pinned, submission_url, video_url, created_at, is_published, publish_at, download_count')
+      .select('id, title, description, admin_note, subject_id, material_type, file_type, file_path, file_name, file_size, solution_image_path, due_at, is_delivered, is_pinned, submission_url, video_url, video_path, created_at, is_published, publish_at, download_count')
       .order('created_at', { ascending: false })
       .limit(500);
 
@@ -397,7 +422,9 @@ async function save(event) {
 
   try {
     if (editingId) {
-      const videoUrl = normalizeVideoUrl(document.getElementById('video_url')?.value);
+      const clearVideo = !!document.getElementById('clear_video')?.checked;
+      const videoFile = readVideoFileFromForm();
+      let videoUrl = normalizeVideoUrl(document.getElementById('video_url')?.value);
       const payload = {
         title,
         subject_id: subjectId,
@@ -407,10 +434,28 @@ async function save(event) {
         due_at: isAssignment ? dueAt : null,
         is_delivered: isAssignment ? isDeliveredFlag() : false,
         submission_url: isAssignment ? submissionUrl : null,
-        video_url: videoUrl,
         is_published,
         publish_at
       };
+
+      if (clearVideo) {
+        payload.video_url = null;
+        payload.video_path = null;
+      } else {
+        payload.video_url = videoUrl;
+        if (videoFile) {
+          if (videoFile.size > MAX_UPLOAD_BYTES) {
+            showToast('ملف الفيديو أكبر من الحد المسموح (' + formatBytes(MAX_UPLOAD_BYTES) + ').', 'error');
+            return;
+          }
+          try {
+            payload.video_path = await uploadMaterialVideo(videoFile, subjectId);
+          } catch (vidErr) {
+            showToast(vidErr?.message || 'تعذر رفع الفيديو.', 'error');
+            return;
+          }
+        }
+      }
 
       if (file) {
         if (file.size > MAX_UPLOAD_BYTES) {
@@ -490,6 +535,21 @@ async function save(event) {
         }
       }
 
+      let videoPath = null;
+      const videoFile = readVideoFileFromForm();
+      if (videoFile) {
+        if (videoFile.size > MAX_UPLOAD_BYTES) {
+          showToast('ملف الفيديو أكبر من الحد المسموح (' + formatBytes(MAX_UPLOAD_BYTES) + ').', 'error');
+          return;
+        }
+        try {
+          videoPath = await uploadMaterialVideo(videoFile, subjectId);
+        } catch (vidErr) {
+          showToast(vidErr?.message || 'تعذر رفع الفيديو.', 'error');
+          return;
+        }
+      }
+
       const payload = {
         title,
         subject_id: subjectId,
@@ -505,6 +565,7 @@ async function save(event) {
         is_delivered: false,
         submission_url: isAssignment ? submissionUrl : null,
         video_url: normalizeVideoUrl(document.getElementById('video_url')?.value),
+        video_path: videoPath,
         is_published,
         publish_at,
         created_by: profile?.id || null

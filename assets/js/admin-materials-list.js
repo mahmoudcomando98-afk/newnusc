@@ -163,7 +163,7 @@ function renderMaterialCard(item) {
     ${isAssignment && item.is_delivered ? '<p class="am-file-meta"><span class="badge">تم التسليم</span></p>' : ''}
     ${hasSolution ? '<p class="am-file-meta"><span class="badge badge-success">صورة حل</span></p>' : ''}
     ${hasSubmitLink ? '<p class="am-file-meta"><span class="badge badge-primary">رابط تسليم</span></p>' : ''}
-    ${item.video_url ? '<p class="am-file-meta"><span class="badge badge-primary">فيديو</span></p>' : ''}
+    ${(item.video_url || item.video_path) ? '<p class="am-file-meta"><span class="badge badge-primary">فيديو</span></p>' : ''}
     <div class="am-file-actions">
       ${isAssignment
         ? item.is_delivered

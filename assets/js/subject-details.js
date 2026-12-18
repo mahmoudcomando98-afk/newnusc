@@ -254,7 +254,7 @@ async function loadSubjectMaterials() {
   let data = null;
   let error = null;
   const preferred =
-    'id, title, description, subject_id, material_type, file_type, file_name, file_size, file_path, solution_image_path, due_at, created_at, is_published, is_pinned, is_delivered, submission_url, video_url, publish_at, download_count';
+    'id, title, description, subject_id, material_type, file_type, file_name, file_size, file_path, solution_image_path, due_at, created_at, is_published, is_pinned, is_delivered, submission_url, video_url, video_path, publish_at, download_count';
   ({ data, error } = await supabase.from('materials').select(preferred).eq('subject_id', subjectId));
   if (error) {
     ({ data, error } = await supabase.from('materials').select('*').eq('subject_id', subjectId));
@@ -326,9 +326,11 @@ function materialCard(material, badgeLabel) {
     ? `<button type="button" class="btn btn-sm btn-primary material-action-btn" data-view="${escapeHtml(material.id || '')}">عرض</button>`
     : '';
   const videoUrl = normalizeMaterialVideoUrl(material.video_url);
-  const videoBtn = videoUrl
-    ? `<button type="button" class="btn btn-sm btn-primary material-action-btn" data-video-url="${escapeHtml(videoUrl)}" data-video-title="${escapeHtml(material.title || 'فيديو')}">عرض الفيديو</button>`
-    : '';
+  const videoPath = String(material.video_path || '').trim();
+  const videoBtn =
+    videoPath || videoUrl
+      ? `<button type="button" class="btn btn-sm btn-primary material-action-btn" data-video-url="${escapeHtml(videoUrl)}" data-video-path="${escapeHtml(videoPath)}" data-video-title="${escapeHtml(material.title || 'فيديو')}">عرض الفيديو</button>`
+      : '';
   return `
     <div class="material-card">
       <div class="material-card-top">
@@ -438,24 +440,42 @@ function hideVideoModal() {
   if (modal) modal.style.display = 'none';
 }
 
-function showMaterialVideo(url, title) {
-  const resolved = resolveVideoEmbed(url);
-  if (!resolved) {
-    showToast?.('رابط الفيديو غير صالح.');
-    return;
-  }
+async function showMaterialVideo(url, title, path) {
   const modal = ensureVideoModal();
   const body = document.getElementById('material-video-body');
   const titleEl = document.getElementById('material-video-title');
   const openLink = document.getElementById('material-video-open');
   if (titleEl) titleEl.textContent = title || 'الفيديو';
+  body.innerHTML = '<p style="color:#fff;text-align:center;padding:24px;margin:0">جاري تحميل الفيديو…</p>';
+  modal.style.display = 'flex';
+
+  let playUrl = normalizeMaterialVideoUrl(url);
+  const storagePath = String(path || '').trim();
+  if (storagePath) {
+    try {
+      playUrl = await getSignedMaterialUrl(storagePath, 3600);
+    } catch (err) {
+      console.warn('[video] signed url', err);
+      body.innerHTML = '<p style="color:#fff;text-align:center;padding:24px">تعذر فتح الفيديو المرفوع.</p>';
+      return;
+    }
+  }
+
+  const resolved = storagePath
+    ? { type: 'video', src: playUrl }
+    : resolveVideoEmbed(playUrl);
+
+  if (!resolved || !resolved.src) {
+    body.innerHTML = '<p style="color:#fff;text-align:center;padding:24px">رابط الفيديو غير صالح.</p>';
+    return;
+  }
   if (openLink) {
-    openLink.href = normalizeMaterialVideoUrl(url) || '#';
-    openLink.style.display = normalizeMaterialVideoUrl(url) ? '' : 'none';
+    openLink.href = resolved.src || '#';
+    openLink.style.display = resolved.src ? '' : 'none';
   }
   if (resolved.type === 'video') {
     body.innerHTML =
-      '<video controls playsinline style="width:100%;height:100%;object-fit:contain" src="' +
+      '<video controls playsinline autoplay style="width:100%;height:100%;object-fit:contain" src="' +
       escapeHtml(resolved.src) +
       '"></video>';
   } else {
@@ -464,7 +484,6 @@ function showMaterialVideo(url, title) {
       escapeHtml(resolved.src) +
       '"></iframe>';
   }
-  modal.style.display = 'flex';
 }
 
 function bindDownloads(el) {
@@ -481,9 +500,9 @@ function bindDownloads(el) {
       if (id) window.location.href = `/file-view.html?id=${encodeURIComponent(id)}`;
     });
   });
-  el.querySelectorAll('[data-video-url]').forEach((button) => {
+  el.querySelectorAll('[data-video-url], [data-video-path]').forEach((button) => {
     button.addEventListener('click', () => {
-      showMaterialVideo(button.dataset.videoUrl, button.dataset.videoTitle);
+      showMaterialVideo(button.dataset.videoUrl, button.dataset.videoTitle, button.dataset.videoPath);
     });
   });
   el.querySelectorAll('[data-solution]').forEach((button) => {
