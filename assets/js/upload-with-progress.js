@@ -18,8 +18,7 @@ export function setUploadProgress(pct, label) {
   wrap.classList.remove('hidden');
   wrap.setAttribute('aria-busy', 'true');
   const safe = Math.max(0, Math.min(100, Math.round(Number(pct) || 0)));
-  // إجبار إعادة الرسم عشان الموبايل ما يلزقش على 0%
-  fill.style.transition = 'width 0.15s linear';
+  fill.style.transition = 'width 0.12s linear';
   fill.style.width = safe + '%';
   text.textContent = label || safe + '%';
 }
@@ -35,39 +34,13 @@ export function hideUploadProgress() {
 }
 
 function progressLabel(prefix, pct, loaded, total) {
-  return (
-    prefix +
-    ' ' +
-    Math.round(pct) +
-    '% · ' +
-    formatBytes(loaded) +
-    ' / ' +
-    formatBytes(total)
-  );
+  const p = Math.round(pct);
+  if (p >= 95) {
+    return prefix + ' ' + p + '% · جاري إنهاء الرفع على السيرفر...';
+  }
+  return prefix + ' ' + p + '% · ' + formatBytes(loaded) + ' / ' + formatBytes(total);
 }
 
-/**
- * تقدّم وهمي سلس أثناء رفع بدون أحداث progress (مسار المكتبة).
- * يوصل لحد maxPct ويتوقف لحد ما العملية تخلص.
- */
-function startFakeProgress(labelPrefix, fileSize, maxPct = 90) {
-  const started = Date.now();
-  // تقدير زمن تقريبي حسب الحجم (حد أدنى 4ث، أقصى 90ث للأنيميشن)
-  const expectedMs = Math.min(90000, Math.max(4000, (fileSize / (400 * 1024)) * 1000));
-  let current = 0;
-  const timer = setInterval(() => {
-    const elapsed = Date.now() - started;
-    const target = Math.min(maxPct, (elapsed / expectedMs) * maxPct);
-    // اقترب تدريجيًا
-    current = current + (target - current) * 0.25;
-    if (current > maxPct - 0.5) current = maxPct;
-    const loaded = Math.round((current / 100) * fileSize);
-    setUploadProgress(current, progressLabel(labelPrefix, current, loaded, fileSize));
-  }, 200);
-  return () => clearInterval(timer);
-}
-
-/** رفع مباشر عبر XHR مع نسبة تقدم حقيقية */
 function xhrPutUpload({ path, file, token, apiKey, bucket, onProgress }) {
   return new Promise((resolve, reject) => {
     const base = String(SUPABASE_URL || '').replace(/\/+$/, '');
@@ -90,14 +63,11 @@ function xhrPutUpload({ path, file, token, apiKey, bucket, onProgress }) {
     xhr.setRequestHeader('cache-control', '3600');
     xhr.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
 
-    // بعض المتصفحات/البروكسي ما بتبعتش lengthComputable — نستخدم file.size
     xhr.upload.onprogress = (e) => {
       if (!onProgress) return;
       const total = e.lengthComputable && e.total > 0 ? e.total : file.size;
-      const loaded = Math.min(e.loaded || 0, total);
-      if (total > 0) {
-        onProgress((loaded / total) * 100, loaded, total);
-      }
+      const loaded = Math.min(Number(e.loaded) || 0, total);
+      if (total > 0) onProgress((loaded / total) * 100, loaded, total);
     };
     xhr.upload.onloadstart = () => {
       if (onProgress) onProgress(1, 0, file.size);
@@ -134,11 +104,47 @@ function xhrPutUpload({ path, file, token, apiKey, bucket, onProgress }) {
   });
 }
 
+/** رفع عبر supabase-js مع مهلة زمنية (ملفات صغيرة فقط) */
+async function libraryUploadWithTimeout(path, file, timeoutMs) {
+  let timer = null;
+  const timeoutPromise = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      reject(
+        new Error(
+          'الرفع علّق على السيرفر ولم يكتمل. جرّب ملف أصغر أو شبكة أفضل، أو ارفع مرة تانية.'
+        )
+      );
+    }, timeoutMs);
+  });
+  try {
+    const uploadPromise = supabase.storage.from('materials').upload(path, file, {
+      upsert: true,
+      contentType: file.type || 'application/octet-stream',
+      cacheControl: '3600'
+    });
+    const { error } = await Promise.race([uploadPromise, timeoutPromise]);
+    if (error) {
+      const m = String(error.message || error);
+      if (/maximum|payload|too large|413|size/i.test(m)) {
+        throw new Error(
+          'الملف أكبر من حد التخزين على Supabase. نفّذ ملف SQL: supabase/raise_storage_limit.sql'
+        );
+      }
+      if (/policy|permission|rls|denied/i.test(m)) {
+        throw new Error('مفيش صلاحية رفع. تأكد إن حسابك أدمن.');
+      }
+      throw new Error(m || 'تعذر رفع الملف.');
+    }
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 /**
- * رفع لـ Supabase Storage مع شريط تقدم ظاهر من أول ثانية.
- * 1) XHR مباشر (تقدم حقيقي)
- * 2) TUS مقاطع (تقدم حقيقي)
- * 3) supabase-js — مع أنيميشن تقدّم لحد ما يخلص
+ * رفع مع شريط تقدم:
+ * - الملفات > 512KB → TUS (تقدم حقيقي حتى 100%)
+ * - الملفات الصغيرة → XHR ثم TUS
+ * - المكتبة فقط كحل أخير للملفات الصغيرة جدًا ومع timeout
  */
 export async function uploadWithProgress(path, file, labelPrefix = 'جاري الرفع') {
   setUploadProgress(0, labelPrefix + ' — تجهيز...');
@@ -147,7 +153,6 @@ export async function uploadWithProgress(path, file, labelPrefix = 'جاري ا�
   if (sessionError) throw sessionError;
   const session = sessionData?.session;
   if (!session?.access_token) throw new Error('انتهت الجلسة. سجّل دخول تاني.');
-
   if (!SUPABASE_URL) throw new Error('إعدادات الاتصال ناقصة.');
   if (!file || !file.size) throw new Error('اختَر ملف صالح.');
 
@@ -167,10 +172,10 @@ export async function uploadWithProgress(path, file, labelPrefix = 'جاري ا�
     setUploadProgress(pct, progressLabel(labelPrefix, pct, loaded, total || file.size));
   };
 
-  // ملفات أكبر من 4 ميجا: ابدأ بـ TUS (أكثر ثباتًا + تقدم مقطعي)
-  const preferTus = file.size > 4 * 1024 * 1024;
+  const errors = [];
 
-  if (preferTus) {
+  // 1) TUS أولًا لأي ملف أكبر من 512KB — تقدم حقيقي لحد 100%
+  if (file.size > 512 * 1024) {
     try {
       setUploadProgress(1, labelPrefix + ' 1% · رفع مجزّأ...');
       await tusUpload({
@@ -183,13 +188,14 @@ export async function uploadWithProgress(path, file, labelPrefix = 'جاري ا�
       });
       setUploadProgress(100, 'اكتمل الرفع 100%');
       return path;
-    } catch (tusFirstErr) {
-      console.warn('[upload] tus first failed, try xhr', tusFirstErr);
-      setUploadProgress(2, labelPrefix + ' — تجربة مسار بديل...');
+    } catch (err) {
+      errors.push('TUS: ' + String(err?.message || err));
+      console.warn('[upload] tus failed', err);
+      setUploadProgress(3, labelPrefix + ' — إعادة المحاولة...');
     }
   }
 
-  // مسار XHR
+  // 2) XHR (مناسب للصغير والمتوسط)
   try {
     setUploadProgress(1, labelPrefix + ' 1% · بدء الرفع...');
     await xhrPutUpload({
@@ -202,58 +208,64 @@ export async function uploadWithProgress(path, file, labelPrefix = 'جاري ا�
     });
     setUploadProgress(100, 'اكتمل الرفع 100%');
     return path;
-  } catch (xhrErr) {
-    const msg = String(xhrErr?.message || xhrErr || '');
-    console.warn('[upload] xhr failed', msg);
-    // لو مش صلاحية/جلسة — جرّب TUS
-    if (/صلاحية|جلسة|401|403|policy|denied/i.test(msg) && file.size <= 4 * 1024 * 1024) {
-      throw xhrErr;
-    }
-    setUploadProgress(2, labelPrefix + ' — تحويل لرفع مجزّأ...');
-  }
-
-  // TUS (لو مفضلناهش في الأول أو فشل XHR)
-  try {
-    await tusUpload({
-      path,
-      file,
-      token,
-      apiKey,
-      bucket: 'materials',
-      onProgress: (pct, loaded, total) => onProgress(pct, loaded, total)
-    });
-    setUploadProgress(100, 'اكتمل الرفع 100%');
-    return path;
-  } catch (tusErr) {
-    console.warn('[upload] tus failed', tusErr);
-    setUploadProgress(5, labelPrefix + ' — رفع عبر المكتبة...');
-  }
-
-  // مسار المكتبة: أنيميشن تقدّم لحد 90% أثناء الانتظار
-  const stopFake = startFakeProgress(labelPrefix + ' (مكتبة)', file.size, 92);
-  try {
-    const { error } = await supabase.storage.from('materials').upload(path, file, {
-      upsert: true,
-      contentType: file.type || 'application/octet-stream',
-      cacheControl: '3600'
-    });
-    stopFake();
-    if (error) {
-      const m = String(error.message || error);
-      if (/maximum|payload|too large|413|size/i.test(m)) {
-        throw new Error(
-          'الملف أكبر من حد التخزين على Supabase. نفّذ ملف SQL: supabase/raise_storage_limit.sql'
-        );
-      }
-      if (/policy|permission|rls|denied/i.test(m)) {
-        throw new Error('مفيش صلاحية رفع. تأكد إن حسابك أدمن.');
-      }
-      throw new Error(m || 'تعذر رفع الملف.');
-    }
-    setUploadProgress(100, 'اكتمل الرفع 100%');
-    return path;
   } catch (err) {
-    stopFake();
-    throw err;
+    errors.push('XHR: ' + String(err?.message || err));
+    console.warn('[upload] xhr failed', err);
+    // صلاحيات/جلسة — متكملش
+    if (/صلاحية|جلسة|401|403|policy|denied/i.test(String(err?.message || err))) {
+      throw err;
+    }
   }
+
+  // 3) TUS مرة تانية لو الملف كان صغير ومعدّاش من الأول
+  if (file.size <= 512 * 1024) {
+    try {
+      setUploadProgress(5, labelPrefix + ' — رفع مجزّأ...');
+      await tusUpload({
+        path,
+        file,
+        token,
+        apiKey,
+        bucket: 'materials',
+        onProgress: (pct, loaded, total) => onProgress(pct, loaded, total)
+      });
+      setUploadProgress(100, 'اكتمل الرفع 100%');
+      return path;
+    } catch (err) {
+      errors.push('TUS2: ' + String(err?.message || err));
+      console.warn('[upload] tus2 failed', err);
+    }
+  }
+
+  // 4) المكتبة — ملفات صغيرة فقط + مهلة 2 دقيقة (عشان ما يقفش على 92%)
+  if (file.size <= 2 * 1024 * 1024) {
+    setUploadProgress(10, labelPrefix + ' — محاولة أخيرة...');
+    try {
+      // أنيميشن بسيطة أثناء الانتظار
+      let fake = 10;
+      const tick = setInterval(() => {
+        fake = Math.min(85, fake + 3);
+        setUploadProgress(
+          fake,
+          progressLabel(labelPrefix, fake, (fake / 100) * file.size, file.size)
+        );
+      }, 400);
+      try {
+        await libraryUploadWithTimeout(path, file, 120000);
+      } finally {
+        clearInterval(tick);
+      }
+      setUploadProgress(100, 'اكتمل الرفع 100%');
+      return path;
+    } catch (err) {
+      errors.push('LIB: ' + String(err?.message || err));
+      throw err;
+    }
+  }
+
+  throw new Error(
+    'تعذر إكمال الرفع (توقف قبل النهاية). ' +
+      (errors[0] || '') +
+      ' — جرّب شبكة أقوى أو ملف أصغر، أو ارفع مرة تانية.'
+  );
 }
