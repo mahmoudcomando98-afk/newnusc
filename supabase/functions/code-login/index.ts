@@ -17,6 +17,17 @@ const ALLOWED_ORIGINS = [
   'http://127.0.0.1:4173'
 ];
 
+function isAllowedOrigin(origin: string): boolean {
+  if (!origin) return true;
+  if (ALLOWED_ORIGINS.includes(origin)) return true;
+  try {
+    const host = new URL(origin).hostname;
+    if (host.endsWith('.vercel.app')) return true;
+    if (host === 'localhost' || host === '127.0.0.1') return true;
+  } catch { /* ignore */ }
+  return false;
+}
+
 const SYNTHETIC_DOMAIN = 'codes.comando.local';
 const MAX_NAME_RESULTS = 5;
 const MAX_NAME_LEN = 80;
@@ -27,15 +38,20 @@ const LOGIN_FAIL_MAX_PER_MINUTE = 8;
 
 function corsHeaders(req: Request): Record<string, string> {
   const origin = req.headers.get('Origin') || '';
-  const allow =
-    ALLOWED_ORIGINS.includes(origin) ||
-    /\.vercel\.app$/i.test(new URL(origin || 'http://local').hostname) ||
-    false;
-  // لو مفيش Origin (طلب من نفس المنصة / native) اسمح
-  const value = !origin ? '*' : allow ? origin : ALLOWED_ORIGINS[0];
+  // اسمح بأي origin صالح — منع CORS من منع دخول بعض الطلاب (PWA / دومين فرعي)
+  let value = '*';
+  if (origin) {
+    try {
+      const u = new URL(origin);
+      if (u.protocol === 'http:' || u.protocol === 'https:') value = origin;
+    } catch {
+      value = '*';
+    }
+  }
   return {
     'Access-Control-Allow-Origin': value,
-    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+    'Access-Control-Allow-Headers':
+      'authorization, x-client-info, apikey, content-type, x-supabase-api-version',
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
     Vary: 'Origin'
   };
@@ -150,7 +166,7 @@ Deno.serve(async (req) => {
     const supabaseUrl = Deno.env.get('SUPABASE_URL') || '';
     const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
     if (!supabaseUrl || !serviceKey) {
-      return jsonResponse({ error: 'الخدمة غير جاهزة حاليًا' }, 500, req);
+      return jsonResponse({ ok: false, error: 'الخدمة غير جاهزة حاليًا. تواصل مع الإدارة.' }, 200, req);
     }
 
     const admin = createClient(supabaseUrl, serviceKey, {
@@ -232,13 +248,40 @@ Deno.serve(async (req) => {
       return jsonResponse({ ok: false, error: 'الكود غير صحيح' }, 200, req);
     }
 
-    const { data: row, error: codeErr } = await admin
-      .from('student_codes')
-      .select('id, full_name, role, linked_user_id, is_active, device_id, device_ids, gender, max_devices')
-      .eq('code_norm', code)
-      .maybeSingle();
+    let row: any = null;
+    let codeErr: any = null;
+    {
+      const r1 = await admin
+        .from('student_codes')
+        .select('id, full_name, role, linked_user_id, is_active, device_id, device_ids, gender, max_devices')
+        .eq('code_norm', code)
+        .maybeSingle();
+      row = r1.data;
+      codeErr = r1.error;
+    }
+    // fallback: بعض القواعد ما فيهاش code_norm أو فيه اختلاف تطبيع
+    if (!row && (!codeErr || /code_norm|column/i.test(String(codeErr?.message || '')))) {
+      const r2 = await admin
+        .from('student_codes')
+        .select('id, full_name, role, linked_user_id, is_active, device_id, device_ids, gender, max_devices, code')
+        .ilike('code', code)
+        .limit(5);
+      if (!r2.error && r2.data?.length) {
+        row =
+          r2.data.find(
+            (x: { code?: string }) =>
+              String(x.code || '')
+                .trim()
+                .replace(/\s+/g, ' ')
+                .toUpperCase() === code
+          ) || r2.data[0];
+        codeErr = null;
+      } else if (r2.error && !codeErr) {
+        codeErr = r2.error;
+      }
+    }
 
-    if (codeErr) {
+    if (codeErr && !row) {
       return jsonResponse({ ok: false, error: 'تعذر التحقق من الكود الآن. حاول مرة أخرى.' }, 200, req);
     }
     if (!row) {
@@ -251,7 +294,11 @@ Deno.serve(async (req) => {
 
     const fullName = String(row.full_name || '').trim() || 'طالب';
     const role = String(row.role || 'student').toLowerCase();
-    const safeRole = ['student', 'moderator', 'admin'].includes(role) ? role : 'student';
+    let safeRole = 'student';
+    if (role === 'owner' || role === 'super_admin') safeRole = 'super_admin';
+    else if (role === 'admin') safeRole = 'admin';
+    else if (role === 'moderator') safeRole = 'moderator';
+    else safeRole = 'student';
     const codeGender = row.gender ? String(row.gender) : null;
     const email = syntheticEmail(code);
 
@@ -265,7 +312,7 @@ Deno.serve(async (req) => {
     }
 
     const rawMax = Number((row as { max_devices?: number | null }).max_devices);
-    const maxDevices = Number.isFinite(rawMax) && rawMax > 0 ? Math.min(rawMax, 50) : 2;
+    const maxDevices = Number.isFinite(rawMax) && rawMax > 0 ? Math.min(Math.floor(rawMax), 2000000) : 2;
     const alreadyBound = !!(deviceId && bound.includes(deviceId));
     if (deviceId && !alreadyBound && bound.length >= maxDevices) {
       return jsonResponse(
@@ -302,8 +349,8 @@ Deno.serve(async (req) => {
         const msg = String(createErr?.message || '');
         if (!/already|exists|registered/i.test(msg)) {
           return jsonResponse(
-            { error: 'تعذر إنشاء الحساب. حاول مرة أخرى أو تواصل مع الإدارة.' },
-            500,
+            { ok: false, error: 'تعذر إنشاء الحساب. حاول مرة أخرى أو تواصل مع الإدارة.' },
+            200,
             req
           );
         }
@@ -312,7 +359,7 @@ Deno.serve(async (req) => {
           email
         });
         if (linkErr || !link?.user?.id) {
-          return jsonResponse({ error: 'تعذر ربط الحساب. تواصل مع الإدارة.' }, 500, req);
+          return jsonResponse({ ok: false, error: 'تعذر ربط الحساب. تواصل مع الإدارة.' }, 200, req);
         }
         userId = link.user.id;
       } else {
@@ -371,7 +418,7 @@ Deno.serve(async (req) => {
     });
     const hashedToken = link?.properties?.hashed_token || null;
     if (linkErr || !hashedToken) {
-      return jsonResponse({ error: 'تعذر إنشاء جلسة الدخول. حاول مرة أخرى.' }, 500, req);
+      return jsonResponse({ ok: false, error: 'تعذر إنشاء جلسة الدخول. حاول مرة أخرى.' }, 200, req);
     }
 
     return jsonResponse(
@@ -387,6 +434,6 @@ Deno.serve(async (req) => {
       req
     );
   } catch (_err) {
-    return jsonResponse({ error: 'حدث خطأ غير متوقع. حاول مرة أخرى.' }, 500, req);
+    return jsonResponse({ ok: false, error: 'حدث خطأ غير متوقع. حاول مرة أخرى.' }, 200, req);
   }
 });

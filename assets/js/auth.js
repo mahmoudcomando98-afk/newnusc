@@ -15,6 +15,10 @@ import {
 function getErrorMessage(error, fallback = 'حدث خطأ، حاول مرة أخرى') {
   const raw = String(error?.message || error || '');
   const message = raw.toLowerCase();
+  // لو الرسالة عربي أصلًا من السيرفر — اعرضها
+  if (/[\u0600-\u06FF]/.test(raw) && raw.length < 220 && !message.includes('non-2xx')) {
+    return raw;
+  }
   if (
     error?.status === 429 ||
     message.includes('rate') ||
@@ -29,22 +33,46 @@ function getErrorMessage(error, fallback = 'حدث خطأ، حاول مرة أخ
     message.includes('غير صحيح') ||
     message.includes('مش موجود')
   ) {
-    if (/[\u0600-\u06FF]/.test(raw) && raw.length < 160) return raw;
     return 'الكود غير صحيح. تأكد من الكود وحاول مرة أخرى.';
   }
-  if (message.includes('non-2xx') || message.includes('edge function')) {
-    return 'الخدمة مش متاحة دلوقتي. حاول بعد شوية.';
+  if (message.includes('device') || message.includes('جهاز')) {
+    return raw.length < 200 ? raw : 'الحساب مربوط بأجهزة تانية. اطلب إعادة الضبط من الإدارة.';
   }
-  if (message.includes('failed to send') || message.includes('functions')) {
-    return 'الخدمة مش متاحة دلوقتي. حاول بعد شوية.';
-  }
-  if (message.includes('network') || message.includes('fetch')) {
+  if (message.includes('network') || message.includes('fetch') || message.includes('failed to fetch')) {
     return 'مفيش اتصال مستقر. تأكد من النت وحاول تاني.';
   }
   if (message.includes('is not a function')) {
     return 'حصل خطأ تقني في صفحة الدخول. حدّث الصفحة وحاول تاني.';
   }
+  if (message.includes('non-2xx') || message.includes('edge function') || message.includes('failed to send')) {
+    return 'تعذر الوصول لخدمة الدخول. لو المشكلة مستمرة تواصل مع الإدارة.';
+  }
   return raw || fallback;
+}
+
+/** استخراج جسم الخطأ من FunctionsHttpError */
+async function extractFunctionsError(error) {
+  try {
+    if (error?.context && typeof error.context.json === 'function') {
+      const detail = await error.context.json();
+      if (detail?.error) return String(detail.error);
+      if (detail?.message) return String(detail.message);
+    }
+  } catch { /* ignore */ }
+  try {
+    if (error?.context && typeof error.context.text === 'function') {
+      const t = await error.context.text();
+      if (t) {
+        try {
+          const j = JSON.parse(t);
+          if (j?.error) return String(j.error);
+        } catch {
+          if (t.length < 180) return t;
+        }
+      }
+    }
+  } catch { /* ignore */ }
+  return null;
 }
 
 function isInvalidCodeMessage(msg) {
@@ -110,17 +138,10 @@ export async function loginWithCode(code) {
     body: { action: 'login', code: normalized, device_id: getOrCreateDeviceId() || '' }
   });
   if (error) {
-    let detail;
-    try {
-      if (error.context && typeof error.context.json === 'function') {
-        detail = await error.context.json();
-      }
-    } catch { /* غير JSON أو غير متاح */ }
-    if (detail?.error) {
-      reportPlatformIssue({ type: 'login_failed', title: 'فشل تسجيل الدخول', details: detail.error, pagePath: '/login.html' });
-      throw new Error(detail.error);
-    }
-    const _msg = getErrorMessage(error, 'تعذر تسجيل الدخول. حاول مرة أخرى.');
+    const extracted = await extractFunctionsError(error);
+    const _msg = extracted
+      ? ( /[\u0600-\u06FF]/.test(extracted) ? extracted : getErrorMessage({ message: extracted }, extracted) )
+      : getErrorMessage(error, 'تعذر تسجيل الدخول. حاول مرة أخرى.');
     reportPlatformIssue({ type: 'login_failed', title: 'فشل تسجيل الدخول', details: _msg, pagePath: '/login.html' });
     throw new Error(_msg);
   }
