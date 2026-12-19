@@ -3,7 +3,7 @@
  * لا توجد كلمات مرور: الكود يكافئ الهوية. الجلسة حقيقية من Supabase.
  */
 
-import { supabase, getSession, getProfile, readProfileCache } from './supabase.js';
+import { supabase, getSession, getProfile, readProfileCache, patchProfileCache } from './supabase.js';
 import { applyPaletteFromProfile, applyPaletteFromGender } from './palette.js';
 import { reportPlatformIssue } from './report-issue.js';
 
@@ -113,6 +113,79 @@ async function checkBannedAndGo(uid) {
   return false;
 }
 
+
+const STAFF_ROLES = new Set(['admin', 'super_admin', 'owner', 'moderator']);
+const OWNER_ROLES = new Set(['owner', 'super_admin']);
+
+function normalizeStaffRole(role) {
+  const r = String(role || '').trim().toLowerCase();
+  if (r === 'owner' || r === 'super_admin') return 'super_admin';
+  if (r === 'admin') return 'admin';
+  if (r === 'moderator') return 'moderator';
+  return r || 'student';
+}
+
+export function isStaffRole(role) {
+  return STAFF_ROLES.has(normalizeStaffRole(role)) || STAFF_ROLES.has(String(role || '').toLowerCase());
+}
+
+/**
+ * يوحّد الصلاحية من profiles + student_codes (المصدر الأقوى للكود الجامعي)
+ * ويحاول مزامنة profiles.role لو مختلف.
+ */
+export async function resolveStaffProfile(userId, profile) {
+  const base = profile && typeof profile === 'object' ? { ...profile } : {};
+  let role = normalizeStaffRole(base.role);
+  if (!userId) {
+    base.role = role || 'student';
+    return base;
+  }
+  try {
+    const { data: codeRow } = await supabase
+      .from('student_codes')
+      .select('role, full_name, gender')
+      .eq('linked_user_id', userId)
+      .limit(1)
+      .maybeSingle();
+    if (codeRow) {
+      const codeRole = normalizeStaffRole(codeRow.role);
+      // لو الكود أدمن/مسؤول — اعتبره حتى لو البروفايل طالب
+      if (isStaffRole(codeRole) && (!isStaffRole(role) || rankRole(codeRole) >= rankRole(role))) {
+        role = codeRole;
+      }
+      if (!base.full_name && codeRow.full_name) base.full_name = codeRow.full_name;
+      if (!base.gender && codeRow.gender) base.gender = codeRow.gender;
+    }
+  } catch (e) {
+    console.warn('[auth] resolveStaffProfile codes', e);
+  }
+  base.role = role || 'student';
+  // مزامنة صامتة للبروفايل لو مختلف
+  try {
+    const current = normalizeStaffRole(profile?.role);
+    if (base.role !== current && isStaffRole(base.role)) {
+      await supabase.from('profiles').update({ role: base.role }).eq('id', userId);
+    }
+  } catch {
+    /* ignore sync errors */
+  }
+  try {
+    patchProfileCache({ role: base.role, full_name: base.full_name, gender: base.gender });
+  } catch {
+    /* ignore cache */
+  }
+  return base;
+}
+
+function rankRole(role) {
+  const r = normalizeStaffRole(role);
+  if (r === 'super_admin') return 3;
+  if (r === 'admin') return 2;
+  if (r === 'moderator') return 1;
+  return 0;
+}
+
+
 export function getOrCreateDeviceId() {
   try {
     const key = 'nusc_device_id';
@@ -219,9 +292,30 @@ export async function protectPage({ adminOnly = false } = {}) {
     window.location.replace('/banned.html');
     return null;
   }
+  if (profile && session?.user?.id) {
+    try {
+      profile = await resolveStaffProfile(session.user.id, profile);
+    } catch {
+      /* ignore */
+    }
+  }
   if (adminOnly) {
     const role = String(profile?.role || '').toLowerCase();
-    if (!['admin', 'super_admin', 'owner', 'moderator'].includes(role)) {
+    if (!isStaffRole(role)) {
+      // محاولة أخيرة مباشرة من الكود
+      try {
+        const { data: codeRow } = await supabase
+          .from('student_codes')
+          .select('role')
+          .eq('linked_user_id', session.user.id)
+          .limit(1)
+          .maybeSingle();
+        if (codeRow && isStaffRole(codeRow.role)) {
+          profile = await resolveStaffProfile(session.user.id, { ...(profile || {}), role: codeRow.role });
+        }
+      } catch { /* ignore */ }
+    }
+    if (!isStaffRole(profile?.role)) {
       window.location.replace('/home.html');
       return null;
     }
@@ -238,24 +332,8 @@ export async function protectAdminPage() {
 export async function protectOwnerPage() {
   const result = await protectPage({ adminOnly: true });
   if (!result) return null;
-  const role = String(result.profile?.role || '').toLowerCase();
-  let isOwner = role === 'owner' || role === 'super_admin';
-  // احتياطي: كود الطالب مربوط بدور owner
-  if (!isOwner && result.user?.id) {
-    try {
-      const { data } = await supabase
-        .from('student_codes')
-        .select('role')
-        .eq('linked_user_id', result.user.id)
-        .limit(1)
-        .maybeSingle();
-      const r = String(data?.role || '').toLowerCase();
-      if (r === 'owner' || r === 'super_admin') isOwner = true;
-    } catch {
-      /* ignore */
-    }
-  }
-  if (!isOwner) {
+  const role = normalizeStaffRole(result.profile?.role);
+  if (role !== 'super_admin') {
     window.location.replace('/admin/index.html');
     return null;
   }
@@ -371,6 +449,8 @@ export function initLoginPage() {
 
 export default {
   loginWithCode,
+  resolveStaffProfile,
+  isStaffRole,
   lookupStudentCode,
   logout,
   protectPage,

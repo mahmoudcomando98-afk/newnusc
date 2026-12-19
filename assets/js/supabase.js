@@ -288,7 +288,8 @@ async function isActiveAdmin() {
       .eq('id', user.id)
       .maybeSingle();
     if (error) return false;
-    return profile?.role === 'admin' && profile?.is_active === true;
+    const r = String(profile?.role || '').toLowerCase();
+    return ['admin', 'super_admin', 'owner', 'moderator'].includes(r) && profile?.is_active !== false;
   } catch {
     return false;
   }
@@ -464,7 +465,9 @@ function profileFromAuthUser(user) {
     college: meta.college || null,
     academic_year: meta.academic_year || null,
     avatar_url: meta.avatar_url || null,
-    role: meta.role === 'admin' || meta.role === 'moderator' ? meta.role : 'student',
+    role: ['admin', 'super_admin', 'owner', 'moderator'].includes(String(meta.role || '').toLowerCase())
+      ? (String(meta.role).toLowerCase() === 'owner' ? 'super_admin' : String(meta.role).toLowerCase())
+      : 'student',
     is_active: true,
     created_at: user.created_at || null,
     _from_auth_fallback: true
@@ -612,7 +615,7 @@ export async function isAdmin() {
   const profile = await getProfile();
   return (
     !!profile &&
-    (profile.role === 'admin' || profile.role === 'moderator') &&
+    (['admin', 'super_admin', 'owner', 'moderator'].includes(String(profile.role || '').toLowerCase())) &&
     profile.is_active !== false
   );
 }

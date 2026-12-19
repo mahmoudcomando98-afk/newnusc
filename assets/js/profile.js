@@ -3,7 +3,7 @@
  */
 
 import { supabase, signOut, readProfileCache, patchProfileCache } from './supabase.js';
-import { protectPage } from './auth.js';
+import { protectPage, resolveStaffProfile, isStaffRole } from './auth.js';
 import {
   escapeHtml,
   formatDate,
@@ -127,11 +127,17 @@ async function init() {
   initIcons();
   profile.code = await fetchMyCode();
   if (profile.code) patchProfileCache({ code: profile.code });
+  // توحيد الصلاحية من الكود الجامعي (حل اختفاء لوحة الإدارة)
+  try {
+    const uid = profile.id || null;
+    if (uid) profile = await resolveStaffProfile(uid, profile);
+  } catch (e) {
+    console.warn('[profile] resolveStaffProfile', e);
+  }
   renderProfile();
   setupForms();
 
-  const role = String(profile.role || '').toLowerCase();
-  if (['admin', 'super_admin', 'owner', 'moderator'].includes(role)) {
+  if (isStaffRole(profile?.role)) {
     document.getElementById('admin-link')?.classList.remove('hidden');
   }
 
